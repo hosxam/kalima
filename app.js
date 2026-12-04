@@ -7,8 +7,8 @@
 
   /* ---------------- icons ---------------- */
   const I = {
-    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
-    next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+    back: '<svg class="dir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+    next: '<svg class="dir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
     gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.2-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5z"/></svg>',
     pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>',
@@ -40,9 +40,10 @@
 
   /* ---------------- storage ---------------- */
   const KEY = 'kalima.v1';
+  const PHONE_AR = /^ar\b/i.test(navigator.language || '');
   const defaults = { last: null, bookmarks: [], days: {}, seen: {}, words: 0, dl: {}, textSaved: false,
     dhikr: null, arSaved: false,
-    settings: { reciter: 7, autoWord: true, translit: true, arsize: 1, continueNext: true, follow: true, lang: 'en', dhikrSound: true, tajweed: false } };
+    settings: { reciter: 7, autoWord: true, translit: true, arsize: 1, continueNext: true, follow: true, lang: PHONE_AR ? 'ar' : 'en', ui: PHONE_AR ? 'ar' : 'en', dhikrSound: true, vibrate: true, tajweed: false } };
   let S;
   try { S = Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY) || '{}')); S.settings = Object.assign({}, defaults.settings, S.settings || {}); }
   catch (e) { S = JSON.parse(JSON.stringify(defaults)); }
@@ -59,16 +60,25 @@
   }
   function applySettings() { document.documentElement.style.setProperty('--arsize', S.settings.arsize); }
   applySettings();
+  /* ---------------- app language ---------------- */
+  I18N.set(S.settings.ui);
+  const isAr = () => I18N.lang === 'ar';
+  const tr = I18N.tr, pl = I18N.pl;
+  const confirm = (m) => window.confirm(tr(m));
+  const LOC = () => isAr() ? 'ar-AE' : [];
+  const COMMA = () => isAr() ? '، ' : ', ';
 
   const RECITERS = [[7, 'Mishary Alafasy'], [6, 'Mahmoud Al-Husary'], [9, 'Al-Minshawi'], [2, 'Abdul Basit (Murattal)'], [1, 'Abdul Basit (Mujawwad)'],
     [3, 'As-Sudais'], [10, 'Ash-Shuraym'], [4, 'Abu Bakr Ash-Shatri'], [5, 'Hani Ar-Rifai'], [97, 'Yasser Ad-Dossari'], [161, 'Khalifa Al-Tunaiji']];
-  const reciterName = (r) => (RECITERS.find((x) => x[0] === r) || [0, ''])[1];
+  const RECITERS_AR = { 7: 'مشاري العفاسي', 6: 'محمود خليل الحصري', 9: 'محمد صديق المنشاوي', 2: 'عبد الباسط عبد الصمد (مرتّل)', 1: 'عبد الباسط عبد الصمد (مجوّد)',
+    3: 'عبد الرحمن السديس', 10: 'سعود الشريم', 4: 'أبو بكر الشاطري', 5: 'هاني الرفاعي', 97: 'ياسر الدوسري', 161: 'خليفة الطنيجي' };
+  const reciterName = (r) => isAr() && RECITERS_AR[r] ? RECITERS_AR[r] : (RECITERS.find((x) => x[0] === r) || [0, ''])[1];
   const pad = (n, l = 3) => String(n).padStart(l, '0');
   const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
   const arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
   const ayahMark = (a) => `<span class="am">۝${arNum(a)}</span>`;
   const wordAudio = (s, a, w) => `https://audio.qurancdn.com/wbw/${pad(s)}_${pad(a)}_${pad(w)}.mp3`;
-  const mb = (b) => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+  const mb = (b) => { const ar = I18N.lang === 'ar'; return b >= 1e9 ? (b / 1e9).toFixed(2) + (ar ? ' غيغابايت' : ' GB') : b >= 1e6 ? Math.round(b / 1e6) + (ar ? ' ميغابايت' : ' MB') : Math.max(1, Math.round(b / 1e3)) + (ar ? ' كيلوبايت' : ' KB'); };
 
   /* ---------------- data ---------------- */
   let INDEX = [], ROOTS = {}, SIZES = {};
@@ -77,6 +87,7 @@
   async function surah(n) { if (!cache[n]) cache[n] = getJSON(`data/s/${n}.json`).catch((e) => { delete cache[n]; throw e; }); return cache[n]; }
   async function timing(r, s) { const k = r + ':' + s; if (!tcache[k]) tcache[k] = getJSON(`data/t/${r}/${s}.json`).catch((e) => { delete tcache[k]; throw e; }); return tcache[k]; }
   const meta = (n) => INDEX[n - 1];
+  const sn = (n) => isAr() ? meta(n).ar : meta(n).en; // surah name in the app language
   const acache = {}; let ROOTS_AR = null;
   async function arData(n) { if (!acache[n]) acache[n] = getJSON(`data/ar/${n}.json`).catch((e) => { delete acache[n]; throw e; }); return acache[n]; }
   async function loadRootsAr() { if (!ROOTS_AR) { try { ROOTS_AR = await getJSON('data/roots_ar.json'); } catch (e) { ROOTS_AR = null; } } return ROOTS_AR; }
@@ -88,7 +99,7 @@
   const adhkarData = async () => ADHKAR || (ADHKAR = await getJSON('data/adhkar.json'));
   const LANG = () => S.settings.lang || 'en';
   const needAr = () => LANG() !== 'en';
-  const arCount = (n) => Number(n).toLocaleString('ar-EG');
+  const arCount = (n) => Number(n).toLocaleString('en-US');
 
   /* ---------------- helpers ---------------- */
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -110,6 +121,42 @@
   }
   const standalone = () => window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /android/i.test(navigator.userAgent);
+  const CAN_VIBRATE = isAndroid && 'vibrate' in navigator;
+  const buzz = (ms) => { if (CAN_VIBRATE && S.settings.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } };
+  const mast = (en, ar) => isAr() ? `<h1 class="h-ar">${ar}${en === 'Kalima' ? `<span class="lat" data-nt>${en}</span>` : ''}</h1>` : `<h1>${en}<span class="ar">${ar}</span></h1>`;
+
+  /* ---------------- installing: iPhone shows how, Android gets a real Install button ---------------- */
+  let installEvt = null;
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (!location.hash.replace(/^#\/?/, '') && $('.masthead')) renderHome(); });
+  addEventListener('appinstalled', () => { installEvt = null; });
+  function installCard() {
+    if (standalone() || S.installHidden) return '';
+    const x = `<button class="icon-btn inst-x" id="instx" aria-label="Close">${I.close}</button>`;
+    if (isIOS) return `<div class="install">${x}<p>${isAr() ? 'للتثبيت: اضغط <b>مشاركة</b> في Safari ثم <b>إضافة إلى الشاشة الرئيسية</b>. افتح كلمة من الشاشة الرئيسية واحفظ السور هناك، لأن Safari والتطبيق لا يتشاركان التخزين.' : 'To install: tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>. Open Kalima from your Home Screen and save surahs there; Safari and the Home Screen app keep separate storage.'}</p></div>`;
+    if (installEvt) return `<div class="install">${x}<p>${isAr() ? 'ثبّت كلمة على هاتفك ليُفتح كتطبيق ويعمل دون إنترنت.' : 'Install Kalima on your phone so it opens like an app and works without internet.'}</p><button class="pill primary" id="inst">${I.down}<span>Install</span></button></div>`;
+    if (isAndroid) return `<div class="install">${x}<p>${isAr() ? 'للتثبيت: افتح قائمة المتصفح <b>⋮</b> ثم اضغط <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>.' : 'To install: open the browser menu <b>⋮</b> and tap <b>Install app</b> or <b>Add to Home screen</b>.'}</p></div>`;
+    return '';
+  }
+
+  /* ---------------- calendar alerts: Apple Calendar keeps the alerts of a subscription, Google needs one setting ---------------- */
+  const icsURL = (file) => `${location.host}${location.pathname.replace(/[^/]*$/, '')}ics/${file}`;
+  function calButtons(sub, fileId, label) {
+    const file = `<button class="pill ${sub ? '' : 'primary'}" id="${fileId}">${I.down}<span>Save calendar file</span></button>`;
+    if (!sub) return file;
+    if (isAndroid) return `<a class="pill primary" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent('webcal://' + sub)}" target="_blank" rel="noopener">${I.bell}<span>Add to Google Calendar</span></a>${file}`;
+    return `<a class="pill primary" href="webcal://${sub}">${I.bell}<span>${label || 'Add to Calendar'}</span></a>`;
+  }
+  function calHelp(sub, kind) {
+    const A = isAr(), pr = kind === 'prayer';
+    if (sub && isAndroid) return A ? `يضيف تقويم ${pr ? 'مواقيت الصلاة' : 'تذكير الأذكار'} إلى تقويم Google. لا يأخذ Google التنبيهات من التقاويم المضافة، فافتح إعدادات هذا التقويم في تطبيق التقويم واختر إشعارًا في وقت الحدث. أو احفظ الملف وافتحه في تقويم سامسونج، فهو يحتفظ بالتنبيهات.`
+      : `Adds a ${pr ? 'Prayer times' : 'adhkar reminder'} calendar to Google Calendar. Google doesn't keep alerts from added calendars, so open that calendar's settings in the Calendar app and add a notification at the time of the event. Or save the file and open it in Samsung Calendar, which keeps the alerts.`;
+    if (sub) return A ? (pr ? 'يضيف تقويم مواقيت الصلاة إلى هاتفك مع تنبيه عند كل صلاة. عندما يسألك الهاتف اضغط اشتراك، وأوقف خيار إزالة التنبيهات، ثم اضغط إضافة.' : 'تذكير بعد الفجر بعشرين دقيقة وبعد العصر بربع ساعة. عندما يسألك الهاتف اضغط اشتراك وأوقف خيار إزالة التنبيهات.')
+      : (pr ? 'Adds a Prayer times calendar to your iPhone with an alert at each prayer. When iPhone asks, tap Subscribe, turn off Remove Alerts, then tap Add.' : 'A reminder 20 minutes after Fajr and 15 minutes after Asr. When iPhone asks, tap Subscribe and turn off Remove Alerts.');
+    return A ? (pr ? 'يحفظ مواقيت الصلاة للأشهر الستة القادمة في ملف تقويم، مع تنبيه لكل صلاة. افتح الملف بعد حفظه.' : 'يحفظ تذكيرات ستة أشهر في ملف تقويم. افتح الملف بعد حفظه.')
+      : (pr ? 'Saves the next six months of prayer times as a calendar file, each with an alert. Open the file after saving it.' : 'Saves six months of reminders as a calendar file. Open the file after saving it.');
+  }
+
   function persist() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} }
 
   /* ================= offline audio store ================= */
@@ -152,7 +199,7 @@
       S.dl[dlKey(job.r, job.s)] = blob.size; save();
       if (P.loadedKey === dlKey(job.r, job.s) && !playing()) P.loadedKey = null; // switch to the saved copy next time
     } catch (e) {
-      if (e.name !== 'AbortError') { toast(navigator.onLine ? `Couldn't save ${meta(job.s).en}. Try again.` : 'Downloads need an internet connection'); DL.queue = []; }
+      if (e.name !== 'AbortError') { toast(navigator.onLine ? `Couldn't save ${sn(job.s)}. Try again.` : 'Downloads need an internet connection'); DL.queue = []; }
     }
     delete DL.progress[dlKey(job.r, job.s)]; DL.cur = null; emitDL(); pump();
   }
@@ -266,7 +313,7 @@
   function setMeta() {
     if (!('mediaSession' in navigator) || !P.s) return;
     try {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: `${meta(P.s).en}${P.a ? ' · ' + P.s + ':' + P.a : ''}`, artist: reciterName(P.r), album: 'Kalima', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+      navigator.mediaSession.metadata = new MediaMetadata({ title: `${sn(P.s)}${P.a ? ' ' + P.s + ':' + P.a : ''}`, artist: reciterName(P.r), album: 'Kalima', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
     } catch (e) {}
   }
   if ('mediaSession' in navigator) {
@@ -292,8 +339,8 @@
     const show = P.mode === 'surah' && !inExplore;
     mini.hidden = !show; document.body.classList.toggle('has-mini', show);
     if (!show) return;
-    $('.mp-t', mini).textContent = `${meta(P.s).en} ${P.s}:${P.a || 1}`;
-    $('.mp-s', mini).textContent = reciterName(P.r) + (isSaved(P.r, P.s) ? ', saved' : '');
+    $('.mp-t', mini).textContent = `${sn(P.s)} ${P.s}:${P.a || 1}`;
+    $('.mp-s', mini).textContent = reciterName(P.r) + (isSaved(P.r, P.s) ? (isAr() ? '، محفوظة' : ', saved') : '');
     $('#mp-pp', mini).innerHTML = playing() ? I.pause : I.play;
   }
   P.listeners.add(renderMini);
@@ -311,6 +358,22 @@
       for (let i = 0, n = Math.round(w * h / 9000); i < n; i++) { const x = rnd() * w, y = rnd() * h, r = rnd() * 0.9 + 0.25; ctx.fillStyle = `rgba(241,234,219,${0.15 + rnd() * 0.45})`; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); }
     }
     paint(); let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(paint, 150); });
+  })();
+
+  /* ---------------- back button closes sheets (Android) ---------------- */
+  (function sheetHistory() {
+    let depth = 0, ignore = 0;
+    const count = () => sheetRoot.querySelectorAll('.sheet-bg').length;
+    new MutationObserver(() => {
+      const c = count();
+      while (depth < c) { depth++; history.pushState({ kSheet: depth }, ''); }
+      if (c < depth) { const diff = depth - c; depth = c; if (history.state && history.state.kSheet) { ignore++; history.go(-diff); } }
+    }).observe(sheetRoot, { childList: true });
+    addEventListener('popstate', () => {
+      if (ignore) { ignore--; return; }
+      const bgs = sheetRoot.querySelectorAll('.sheet-bg');
+      if (bgs.length) { depth = bgs.length - 1; bgs[bgs.length - 1].click(); }
+    });
   })();
 
   /* ---------------- router ---------------- */
@@ -374,6 +437,7 @@
   function homeLine() {
     const st = streak(), w = S.words;
     if (!w && !st) return 'Open any ayah and tap a word to see what it means.';
+    if (isAr()) return [st ? `سلسلة ${pl(st, 'day')}` : '', `${pl(w, 'word')} مستكشفة`].filter(Boolean).join('، ');
     const parts = [];
     if (st) parts.push(`${st}-day streak`);
     parts.push(`${w.toLocaleString()} ${w === 1 ? 'word' : 'words'} explored`);
@@ -382,10 +446,10 @@
   function renderHome() {
     const last = S.last;
     let cont = '';
-    if (last && meta(last.s)) cont = `<button class="card" id="cont"><div class="label">Continue reading</div><div class="meta">${esc(meta(last.s).en)} ${last.s}:${last.a}</div><div class="ar" id="cont-ar"></div></button>`;
-    const install = (!standalone() && isIOS) ? `<div class="install">To install: tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>. Open Kalima from your Home Screen and save surahs there; Safari and the Home Screen app keep separate storage.</div>` : '';
+    if (last && meta(last.s)) cont = `<button class="card" id="cont"><div class="label">Continue reading</div><div class="meta">${esc(sn(last.s))} ${last.s}:${last.a}</div><div class="ar" id="cont-ar"></div></button>`;
+    const install = installCard();
     app.innerHTML = `<section class="view">
-      <header class="masthead"><div class="id">${MARK}<h1>Kalima<span class="ar">كلمة</span></h1></div><button class="icon-btn" id="gear" aria-label="Settings">${I.gear}</button></header>
+      <header class="masthead"><div class="id">${MARK}${mast('Kalima', 'كلمة')}</div><button class="icon-btn" id="gear" aria-label="Settings">${I.gear}</button></header>
       <p class="tagline">${homeLine()}</p>
       ${cont}${khatmCard()}${install}
       <label class="search">${I.search}<input id="q" type="search" placeholder="Surah name, number, or 2:255" value="${esc(homeQuery)}" autocomplete="off" enterkeyhint="go"></label>
@@ -398,6 +462,8 @@
     }
     $('#gear').onclick = () => openSettings();
     const kc = $('#khatm'); if (kc) kc.onclick = () => go('#/k');
+    const ib = $('#inst'); if (ib) ib.onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; renderHome(); };
+    const ix = $('#instx'); if (ix) ix.onclick = () => { S.installHidden = true; save(); renderHome(); };
     document.querySelectorAll('.tab').forEach((b) => b.onclick = () => { homeTab = b.dataset.t; renderHome(); });
     const q = $('#q'); q.oninput = () => { homeQuery = q.value; fillList(); };
     q.onkeydown = (e) => { if (e.key === 'Enter') { const r = $('#list .row'); if (r) { q.blur(); r.click(); } } };
@@ -419,22 +485,23 @@
       const r = S.settings.reciter, saved = INDEX.filter((c) => isSaved(r, c.n) && match(c));
       const busy = [DL.cur, ...DL.queue].filter(Boolean).filter((j) => j.r === r);
       busy.forEach((j) => { const c = meta(j.s), p = DL.progress[dlKey(j.r, j.s)]; html += row(c, p != null ? `Saving… ${Math.round(p * 100)}%` : 'Waiting to save…', `#/s/${c.n}`); });
-      saved.forEach((c) => { html += row(c, `${reciterName(r)}, ${mb(S.dl[dlKey(r, c.n)])}`, `#/s/${c.n}`); });
-      if (!html) html = `<div class="empty">Nothing saved for ${esc(reciterName(r))} yet.<br>Open a surah and tap <b>Save offline</b> to listen without internet.</div>`;
+      saved.forEach((c) => { html += row(c, `${reciterName(r)}${COMMA()}${mb(S.dl[dlKey(r, c.n)])}`, `#/s/${c.n}`); });
+      if (!html) html = isAr() ? `<div class="empty">لا توجد سور محفوظة بصوت ${esc(reciterName(r))} بعد.<br>افتح سورة واضغط <b>احفظ دون اتصال</b> لتستمع دون إنترنت.</div>`
+        : `<div class="empty">Nothing saved for ${esc(reciterName(r))} yet.<br>Open a surah and tap <b>Save offline</b> to listen without internet.</div>`;
     } else {
-      INDEX.forEach((c) => { if (match(c)) html += row(c, `${c.tr}, ${c.c} ayahs`, `#/s/${c.n}`, isSaved(S.settings.reciter, c.n)); });
+      INDEX.forEach((c) => { if (match(c)) html += row(c, isAr() ? `${c.pl === 'makkah' ? 'مكية' : 'مدنية'}، ${pl(c.c, 'ayah')}` : `${c.tr}, ${c.c} ayahs`, `#/s/${c.n}`, isSaved(S.settings.reciter, c.n)); });
       if (!html) html = '<div class="empty">No surah matches that.</div>';
     }
     list.innerHTML = html;
     list.querySelectorAll('.row').forEach((r) => r.onclick = () => go(r.dataset.h));
   }
   function row(c, sub, h, saved) {
-    return `<button class="row" data-h="${h}"><span class="num">${c.n}</span><span class="mid"><div class="en">${esc(c.en)}${saved ? `<span class="saved-dot" title="Saved offline">${I.check}</span>` : ''}</div><div class="sub">${esc(sub)}</div></span><span class="ar">${esc(c.ar)}</span></button>`;
+    return `<button class="row" data-h="${h}"><span class="num">${c.n}</span><span class="mid"><div class="en" data-nt>${esc(isAr() ? c.ar : c.en)}${saved ? `<span class="saved-dot" title="${isAr() ? 'محفوظة دون اتصال' : 'Saved offline'}">${I.check}</span>` : ''}</div><div class="sub">${esc(sub)}</div></span>${isAr() ? `<span class="lat-name" data-nt>${esc(c.en)}</span>` : `<span class="ar">${esc(c.ar)}</span>`}</button>`;
   }
 
   /* ---------------- meaning language ---------------- */
   function meaningHTML(v, A, i, compact) {
-    const L = LANG(), en = `<div class="en">${esc(v.t)}</div>`;
+    const L = LANG(), en = `<div class="en" data-nt dir="auto">${esc(v.t)}</div>`;
     if (L === 'en' || !A || !A.v[i]) return en;
     const x = A.v[i];
     const ar = (compact && x.g) ? `<div class="tafsir dim" dir="rtl">يُنظر تفسير الآية ${arCount(x.g)}</div>` : `<div class="tafsir" dir="rtl">${esc(x.m)}</div>`;
@@ -467,15 +534,15 @@
         ${meaningHTML(v, A, i, true)}</div>`;
     }).join('');
     app.innerHTML = `<section class="view surah-view">
-      <div class="bar solid"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button><div class="bar-title"><div class="t">${esc(c.en)}</div></div><button class="icon-btn" id="gear" aria-label="Settings">${I.gear}</button></div>
-      <div class="surah-head"><div class="ar">${esc(c.ar)}</div><div class="en">${esc(c.tr)}</div><div class="sub">${c.pl === 'makkah' ? 'Makki' : 'Madani'}, ${c.c} ayahs, juz ${c.j}</div>
+      <div class="bar solid"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button><div class="bar-title"><div class="t">${esc(sn(n))}</div></div><button class="icon-btn" id="gear" aria-label="Settings">${I.gear}</button></div>
+      <div class="surah-head"><div class="ar">${esc(c.ar)}</div><div class="en" data-nt>${esc(isAr() ? c.en : c.tr)}</div><div class="sub">${isAr() ? `${c.pl === 'makkah' ? 'مكية' : 'مدنية'}، ${pl(c.c, 'ayah')}، الجزء ${c.j}` : `${c.pl === 'makkah' ? 'Makki' : 'Madani'}, ${c.c} ayahs, juz ${c.j}`}</div>
         <div class="head-actions"><button class="pill primary" id="playall">${I.play}<span>Play surah</span></button><button class="pill" id="memo">${I.replay}<span>Memorise</span></button><button class="pill" id="dl"></button></div>
         ${memorisedIn(n) ? `<div class="reciter-line">${memorisedIn(n)} of ${c.c} ayahs memorised</div>` : ''}
         <div class="reciter-line" id="recl"></div>${TJ ? '<button class="tj-link" id="tjg">Tajweed colour guide</button>' : ''}</div>
       ${bism}<div id="ayahs">${ayahs}</div>
       <div class="pager">
-        ${n > 1 ? `<button class="pill" data-go="#/s/${n - 1}">${I.back} ${esc(meta(n - 1).en)}</button>` : '<span></span>'}
-        ${n < 114 ? `<button class="pill" data-go="#/s/${n + 1}">${esc(meta(n + 1).en)} ${I.next}</button>` : '<span></span>'}
+        ${n > 1 ? `<button class="pill" data-go="#/s/${n - 1}">${I.back} ${esc(sn(n - 1))}</button>` : '<span></span>'}
+        ${n < 114 ? `<button class="pill" data-go="#/s/${n + 1}">${esc(sn(n + 1))} ${I.next}</button>` : '<span></span>'}
       </div></section>`;
     $('#back').onclick = () => go('#/');
     $('#gear').onclick = () => openSettings();
@@ -488,7 +555,7 @@
     playAll.onclick = () => { if (isThis()) { playing() ? pause() : resume(); } else playSurah(n, 1); };
     dlBtn.onclick = () => {
       const k = dlKey(r(), n);
-      if (isSaved(r(), n)) { if (confirm(`Remove the saved recitation of ${c.en} (${mb(S.dl[k])})?`)) removeDownload(r(), n); }
+      if (isSaved(r(), n)) { if (confirm(`Remove the saved recitation of ${sn(n)} (${mb(S.dl[k])})?`)) removeDownload(r(), n); }
       else if (DL.progress[k] != null || DL.queue.some((q) => dlKey(q.r, q.s) === k)) cancelDownloads(k);
       else queueDownload(r(), n);
     };
@@ -500,7 +567,7 @@
       else if (queued) { dlBtn.innerHTML = `<span>Waiting to save</span>`; dlBtn.className = 'pill'; }
       else { dlBtn.innerHTML = `${I.down}<span>Save offline${size ? ' (' + mb(size) + ')' : ''}</span>`; dlBtn.className = 'pill'; }
       playAll.innerHTML = isThis() && playing() ? `${I.pause}<span>Pause</span>` : isThis() ? `${I.play}<span>Resume</span>` : `${I.play}<span>Play surah</span>`;
-      $('#recl').textContent = `Recited by ${reciterName(r())}${isSaved(r(), n) ? ', saved on this phone' : ''}`;
+      $('#recl').textContent = isAr() ? `بصوت ${reciterName(r())}${isSaved(r(), n) ? '، محفوظة على هاتفك' : ''}` : `Recited by ${reciterName(r())}${isSaved(r(), n) ? ', saved on this phone' : ''}`;
     }
     paintHead();
     app.querySelectorAll('.ayah').forEach((el) => {
@@ -552,7 +619,7 @@
 
     app.innerHTML = `<section class="explore intro" id="ex">
       <div class="bar"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button>
-        <div class="bar-title"><div class="label">${esc(c.en)} ${s}:${a}</div></div>
+        <div class="bar-title"><div class="label">${esc(sn(s))} ${s}:${a}</div></div>
         <button class="icon-btn" id="bm" aria-label="Bookmark">${isBm(s, a) ? I.marked : I.mark}</button></div>
       <div class="ex-top" id="top"><div class="label"><span id="wc">${W.length} words</span><span id="hint">Tap a word</span></div>
         <div class="ayah-words" id="aw">${W.map((w, i) => `<span class="w" data-i="${i}"><span class="a">${exWord(i)}</span><span class="tick"></span><span class="n">${i + 1}</span></span>`).join('')}<span class="w end"><span class="a">${ayahMark(a)}</span></span></div></div>
@@ -576,7 +643,7 @@
       ex.className = 'explore intro' + (W.length <= 12 && v.t.length < 160 ? ' short' : '');
       app.querySelectorAll('.w.on').forEach((e) => e.classList.remove('on'));
       $('#wc').textContent = `${W.length} words`; $('#hint').textContent = 'Tap a word';
-      info.innerHTML = `<div class="intro-tr">${L === 'ar' && A ? `<div class="ar-prose" dir="rtl">${esc(A.v[a - 1].m)}</div>` : esc(v.t)}${L === 'both' && A ? `<div class="ar-prose" dir="rtl">${esc(A.v[a - 1].m)}</div>` : ''}</div>`;
+      info.innerHTML = `<div class="intro-tr" data-nt dir="auto">${L === 'ar' && A ? `<div class="ar-prose" dir="rtl">${esc(A.v[a - 1].m)}</div>` : esc(v.t)}${L === 'both' && A ? `<div class="ar-prose" dir="rtl">${esc(A.v[a - 1].m)}</div>` : ''}</div>`;
       scene = Scenes.play(cv, { root: '', gloss: s + ':' + a, concepts: [], quiet: true });
       ctl.innerHTML = `${speakerBtn()}<button class="pill primary" id="begin">Begin ${I.next}</button><button class="round" id="nx" aria-label="Next ayah">${I.next}</button>`;
       wireSpeaker();
@@ -604,12 +671,12 @@
           ${R ? `<div class="rootline"><div class="rl"><span class="label">الجذر</span><span class="letters">${esc(rootLetters(root))}</span></div>
             ${WA.src !== 'root' && RA ? `<div class="m ar-prose">${esc(RA.m)}</div>` : ''}<button class="cnt root-link" data-root="${esc(root)}">ورد ${arCount(R.n)} مرة، اعرض كل الآيات</button></div>` : ''}</div>`;
       } else {
-        info.innerHTML = `<div class="gloss">${glossHTML(gl)}</div>
-          ${S.settings.translit ? `<div class="translit">${esc(tl)}</div>` : ''}
+        info.innerHTML = `<div class="gloss" data-nt dir="ltr">${glossHTML(gl)}</div>
+          ${S.settings.translit ? `<div class="translit" data-nt dir="ltr">${esc(tl)}</div>` : ''}
           ${L === 'both' ? `<div class="both-ar" dir="rtl">${phraseLine}<span>${esc(WA.text)}</span>${srcLine}</div>` : ''}
           <div class="rootline">${R ? `<div class="rl"><span class="label">Root</span><span class="letters">${esc(rootLetters(root))}</span></div>
-            <div class="m">${esc(R.m)}</div><button class="cnt root-link" data-root="${esc(root)}">Appears ${R.n.toLocaleString()} times. See every ayah ${I.next}</button>`
-            : `<div class="rl"><span class="label">No root</span></div><div class="m">a small word that joins and shapes the meaning around it</div>`}</div>`;
+            <div class="m" data-nt dir="ltr">${esc(R.m)}</div><button class="cnt root-link" data-root="${esc(root)}">Appears ${R.n.toLocaleString()} times. See every ayah ${I.next}</button>`
+            : `<div class="rl"><span class="label">No root</span></div><div class="m" data-nt dir="ltr">a small word that joins and shapes the meaning around it</div>`}</div>`;
       }
       info.querySelectorAll('.root-link').forEach((b) => b.onclick = (e) => { e.stopPropagation(); go('#/r/' + encodeURIComponent(b.dataset.root)); });
       cv.style.opacity = '0';
@@ -632,8 +699,8 @@
       $('#wc').textContent = 'Word by word'; $('#hint').textContent = '';
       info.innerHTML = '';
       const sum = document.createElement('div'); sum.className = 'summary';
-      sum.innerHTML = `<div class="strip">${W.map((w, j) => `<button class="mini"><canvas data-j="${j}"></canvas><div class="a">${esc(w[0])}</div><div class="g" ${L === 'ar' ? 'dir="rtl"' : ''}>${esc(L === 'ar' ? (conceptsFor(w[3])[0] || '') : cleanGloss(w[1]))}</div></button>`).join('')}</div>
-        ${L !== 'ar' ? `<div class="full">${esc(v.t)}</div><div class="src">${esc(c.en)} ${s}:${a}, Saheeh International</div>` : ''}
+      sum.innerHTML = `<div class="strip">${W.map((w, j) => `<button class="mini"><canvas data-j="${j}"></canvas><div class="a">${esc(w[0])}</div><div class="g" data-nt ${L === 'ar' ? 'dir="rtl"' : 'dir="ltr"'}>${esc(L === 'ar' ? (conceptsFor(w[3])[0] || '') : cleanGloss(w[1]))}</div></button>`).join('')}</div>
+        ${L !== 'ar' ? `<div class="full" data-nt dir="ltr">${esc(v.t)}</div><div class="src">${esc(sn(s))} ${s}:${a}, Saheeh International</div>` : ''}
         ${L !== 'en' && A ? `<div class="full ar-prose" dir="rtl">${esc(A.v[a - 1].m)}</div><div class="src" dir="rtl">التفسير الميسر</div>` : ''}`;
       $('#stage').appendChild(sum);
       sum.querySelectorAll('canvas').forEach((cn) => { const w = W[+cn.dataset.j], R = w[3] && ROOTS[w[3]]; Scenes.still(cn, { root: w[3], gloss: w[1], concepts: conceptsFor(w[3]), arabic: w[0] }); });
@@ -666,9 +733,9 @@
     stage.addEventListener('touchend', (e) => {
       const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
       if (Math.abs(dx) < 50 || Math.abs(dy) > Math.abs(dx) || mode === 'summary') return;
-      if (dx < 0) selectWord(idx + 1); else selectWord(idx - 1);
+      if ((dx < 0) !== isAr()) selectWord(idx + 1); else selectWord(idx - 1);
     }, { passive: true });
-    const onKey = (e) => { if (e.key === 'ArrowRight') selectWord(idx + 1); else if (e.key === 'ArrowLeft') selectWord(idx - 1); else if (e.key === 'Escape') go(`#/s/${s}/${a}`); };
+    const onKey = (e) => { const fwd = isAr() ? 'ArrowLeft' : 'ArrowRight', bwd = isAr() ? 'ArrowRight' : 'ArrowLeft'; if (e.key === fwd) selectWord(idx + 1); else if (e.key === bwd) selectWord(idx - 1); else if (e.key === 'Escape') go(`#/s/${s}/${a}`); };
     addEventListener('keydown', onKey);
     cleanup = () => { stopScene(); removeEventListener('keydown', onKey); P.listeners.delete(onP); wordPlayer.pause(); if (P.mode === 'ayah' || P.mode === 'clip') stop(); };
     prepareLater(s);
@@ -697,15 +764,15 @@
     const card = (d) => {
       const tgt = D.targets[d.id] || d.t, cur = D.cur[d.id] || 0, done = cur >= tgt;
       return `<button class="dk" data-id="${d.id}">${ring(Math.min(1, cur / tgt), done ? I.check : cur)}
-        <span class="dk-mid"><span class="dk-ar">${esc(d.ar)}</span><span class="dk-en">${esc(ar ? d.arM : d.en)}</span></span><span class="dk-t">×${tgt}</span></button>`;
+        <span class="dk-mid"><span class="dk-ar">${esc(d.ar)}</span><span class="dk-en" data-nt>${esc(ar ? d.arM : d.en)}</span></span><span class="dk-t">×${tgt}</span></button>`;
     };
     const set = Dhikr.SETS.afterprayer, setTotal = set.steps.reduce((a, x) => a + x[1], 0), setCur = D.cur.afterprayer || 0;
     app.innerHTML = `<section class="view dhikr-view">
-      <header class="masthead"><div class="id">${MARK}<h1>Dhikr<span class="ar">ذِكْر</span></h1></div><button class="icon-btn" id="gear" aria-label="Settings">${I.gear}</button></header>
+      <header class="masthead"><div class="id">${MARK}${mast('Dhikr', 'ذِكْر')}</div><button class="icon-btn" id="gear" aria-label="Settings">${I.gear}</button></header>
       <p class="tagline">${todayTotal() ? `${todayTotal().toLocaleString()} today, ${(D.total || 0).toLocaleString()} in all` : 'Each one you say is one step across.'}</p>
       ${adhkarCards()}
       <button class="dk-set" data-id="afterprayer">${ring(Math.min(1, setCur / setTotal), setCur >= setTotal ? I.check : setCur)}
-        <span class="dk-mid"><span class="label" style="color:var(--gold)">${ar ? set.titleAr : set.title}</span>
+        <span class="dk-mid"><span class="label" style="color:var(--gold)">${isAr() ? set.titleAr : set.title}</span>
         <span class="dk-steps">${set.steps.map(([id, n]) => `<span><b class="ar">${esc(Dhikr.byId(id).ar.split('،')[0])}</b> ×${n}</span>`).join('')}</span></span></button>
       <div class="group-t">Remembrance</div>
       <div class="dk-list">${Dhikr.LIST.map(card).join('')}</div>
@@ -728,7 +795,7 @@
     app.innerHTML = `<section class="journey" id="jr"><canvas id="jc"></canvas>
       <header class="jr-top">
         <div class="jr-bar"><button class="jr-icon" id="back" aria-label="Back">${I.back}</button><button class="jr-icon" id="menu" aria-label="Options">${I.dots}</button></div>
-        <div class="jr-ar" id="jar"></div><div class="jr-tr" id="jtr"></div><div class="jr-en" id="jen"></div>
+        <div class="jr-ar" id="jar"></div><div class="jr-tr" id="jtr" data-nt dir="ltr"></div><div class="jr-en" id="jen" data-nt></div>
         <div class="jr-n" id="jn"></div><div class="jr-prog"><i id="jp"></i></div><div class="jr-sub" id="jsub"></div>
       </header>
       <div class="jr-feet"><canvas class="foot l"></canvas><canvas class="foot r"></canvas></div>
@@ -745,7 +812,7 @@
       const st = stepAt(Math.min(count, total - 1)), done = count >= total;
       if (st.i !== lastStep) {
         lastStep = st.i;
-        $('#jar').textContent = st.d.ar; $('#jtr').textContent = st.d.tr;
+        $('#jar').textContent = st.d.ar; $('#jtr').textContent = isAr() ? '' : st.d.tr;
         $('#jen').innerHTML = ar ? `<span dir="rtl">${esc(st.d.arM)}</span>` : both ? `${esc(st.d.en)}<span class="jr-enar" dir="rtl">${esc(st.d.arM)}</span>` : esc(st.d.en);
         $('#jr').classList.toggle('long', st.d.ar.length > 40);
         ['#jar', '#jtr', '#jen'].forEach((k) => { const el = $(k); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); });
@@ -758,7 +825,7 @@
       if (done && !dismissed) {
         box.hidden = false;
         box.innerHTML = `<div class="jd"><div class="jd-k">${ar ? 'اكتمل' : 'Complete'}</div>
-          <p class="jd-v" ${ar ? 'dir="rtl"' : ''}>${esc(ar ? virtue.va : virtue.v)}</p>${both ? `<p class="jd-v ar-prose" dir="rtl">${esc(virtue.va)}</p>` : ''}
+          <p class="jd-v" data-nt ${ar ? 'dir="rtl"' : 'dir="ltr"'}>${esc(ar ? virtue.va : virtue.v)}</p>${both ? `<p class="jd-v ar-prose" dir="rtl">${esc(virtue.va)}</p>` : ''}
           <div class="jd-src">${esc(virtue.src)}</div>
           <div class="jd-btns"><button id="again">${ar ? 'من جديد' : 'Again'}</button><button id="fin">${ar ? 'تم' : 'Done'}</button></div></div>`;
         $('#again').onclick = (e) => { e.stopPropagation(); reset(); };
@@ -778,6 +845,7 @@
       count++; D.cur[id] = count; credit(st.d.id, 1);
       const boundary = count === total || (set && st.within + 1 === st.len);
       if (S.settings.dhikrSound) Dhikr.tick(boundary);
+      buzz(boundary ? 40 : 9);
       J.set(count); paint(); saveSoon();
     }
     function undo() { if (count <= 0) return; count--; const st = stepAt(Math.min(count, total - 1)); D.cur[id] = count; credit(st.d.id, -1); J.set(count); paint(); saveSoon(); }
@@ -787,11 +855,12 @@
     $('#menu').onclick = () => {
       const opts = set ? [] : [33, 99, 100, 300, 1000];
       sheetRoot.innerHTML = `<div class="sheet-bg" id="sbg"></div><div class="sheet"><div class="grab"></div>
-        <div class="sheet-head"><h3>${set ? esc(ar ? set.titleAr : set.title) : 'Options'}</h3><button class="icon-btn" id="sx" aria-label="Close">${I.close}</button></div>
+        <div class="sheet-head"><h3>${set ? esc(isAr() ? set.titleAr : set.title) : 'Options'}</h3><button class="icon-btn" id="sx" aria-label="Close">${I.close}</button></div>
         <div class="menu-list">
           <button id="m-undo" ${count ? '' : 'disabled'}>${I.minus}<span>Undo last count</span></button>
           <button id="m-reset" ${count ? '' : 'disabled'}>${I.replay}<span>Start again from zero</span></button>
           <button id="m-snd">${S.settings.dhikrSound ? I.sound : I.mute}<span>Sound ${S.settings.dhikrSound ? 'on' : 'off'}</span></button>
+          ${CAN_VIBRATE ? `<button id="m-vib">${I.beads}<span>Vibration ${S.settings.vibrate ? 'on' : 'off'}</span></button>` : ''}
         </div>
         ${opts.length ? `<div class="group-t">How many</div><div class="target-grid">${opts.map((n) => `<button class="pill ${n === total ? 'primary' : ''}" data-n="${n}">${n}</button>`).join('')}</div>
           <div class="set"><div class="k">Your own number</div><input id="tn" type="number" inputmode="numeric" min="1" max="100000" placeholder="${total}" class="num-in"></div>` : ''}</div>`;
@@ -800,6 +869,7 @@
       $('#m-undo').onclick = () => { undo(); closeS(); };
       $('#m-reset').onclick = () => { reset(); closeS(); };
       $('#m-snd').onclick = () => { S.settings.dhikrSound = !S.settings.dhikrSound; save(); closeS(); };
+      const mv = $('#m-vib'); if (mv) mv.onclick = () => { S.settings.vibrate = !S.settings.vibrate; save(); if (S.settings.vibrate) buzz(20); closeS(); };
       const apply = (n) => { n = Math.max(1, Math.min(100000, Math.round(n))); D.targets[id] = n; save(); closeS(); route(); };
       sheetRoot.querySelectorAll('[data-n]').forEach((b) => b.onclick = () => apply(+b.dataset.n));
       const tn = $('#tn'); if (tn) tn.onchange = () => { if (+tn.value > 0) apply(+tn.value); };
@@ -831,8 +901,10 @@
   const prayerState = () => S.prayer || (S.prayer = { loc: null, method: 'auto', madhab: 'shafi' });
   const deviceTZ = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return undefined; } };
   const cityTZ = (loc) => loc.tz || deviceTZ();
-  function fmtTime(d, tz) { try { return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: tz }); } catch (e) { return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } }
-  function fmtIn(ms) { const m = Math.max(0, Math.round(ms / 60000)); const h = Math.floor(m / 60), mm = m % 60; return h ? `${h} h ${mm} min` : `${mm} min`; }
+  function fmtTime(d, tz) { try { return d.toLocaleTimeString(LOC(), { hour: 'numeric', minute: '2-digit', timeZone: tz }); } catch (e) { return d.toLocaleTimeString(LOC(), { hour: 'numeric', minute: '2-digit' }); } }
+  function fmtIn(ms) { const m = Math.max(0, Math.round(ms / 60000)); const h = Math.floor(m / 60), mm = m % 60; return isAr() ? (h ? `${h} س ${mm} د` : `${mm} دقيقة`) : (h ? `${h} h ${mm} min` : `${mm} min`); }
+  const prName = (k) => isAr() ? Prayer.AR[k] : Prayer.NAMES[k];
+  const hijriNow = (d) => isAr() ? Prayer.hijriAr(d) : Prayer.hijri(d);
   function findMe(done) {
     if (!navigator.geolocation) { toast('Location isn\'t available on this device'); return; }
     toast('Finding your location…');
@@ -848,13 +920,13 @@
       <label class="search">${I.search}<input id="cq" type="search" placeholder="Search cities" autocomplete="off"></label><div id="cl"></div></div>`;
     const close = () => { sheetRoot.innerHTML = ''; };
     $('#sbg').onclick = close; $('#sx').onclick = close;
-    const fill = () => { const q = $('#cq').value.trim().toLowerCase(); $('#cl').innerHTML = Prayer.CITIES.filter((c) => !q || c.name.toLowerCase().includes(q)).map((c, i) => `<button class="menu-list-btn" data-c="${Prayer.CITIES.indexOf(c)}">${esc(c.name)}</button>`).join('') || '<div class="empty">No city by that name. Try your location instead.</div>'; $('#cl').querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { const c = Prayer.CITIES[+b.dataset.c]; prayerState().loc = { lat: c.lat, lng: c.lng, name: c.name, near: c.name, tz: c.tz, src: 'city' }; save(); close(); done && done(); }); };
+    const fill = () => { const q = $('#cq').value.trim().toLowerCase(); $('#cl').innerHTML = Prayer.CITIES.filter((c) => !q || c.name.toLowerCase().includes(q) || tr(c.name).includes(q)).map((c, i) => `<button class="menu-list-btn" data-c="${Prayer.CITIES.indexOf(c)}">${esc(c.name)}</button>`).join('') || '<div class="empty">No city by that name. Try your location instead.</div>'; $('#cl').querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { const c = Prayer.CITIES[+b.dataset.c]; prayerState().loc = { lat: c.lat, lng: c.lng, name: c.name, near: c.name, tz: c.tz, src: 'city' }; save(); close(); done && done(); }); };
     $('#cq').oninput = fill; fill();
   }
   function prayerSettings() {
     const PR = prayerState();
     sheetRoot.innerHTML = `<div class="sheet-bg" id="sbg"></div><div class="sheet"><div class="grab"></div><div class="sheet-head"><h3>Prayer settings</h3><button class="icon-btn" id="sx" aria-label="Close">${I.close}</button></div>
-      <div class="set"><div><div class="k">Location</div><div class="d">${PR.loc ? esc(PR.loc.name) + (PR.loc.src === 'gps' ? ', from your phone' : '') : 'Not set'}</div></div><div class="row-btns" style="margin:0"><button class="pill" id="ps-gps">${I.pin}<span>Locate</span></button><button class="pill" id="ps-city">City</button></div></div>
+      <div class="set"><div><div class="k">Location</div><div class="d">${PR.loc ? esc(tr(PR.loc.name)) + (PR.loc.src === 'gps' ? (isAr() ? '، من هاتفك' : ', from your phone') : '') : 'Not set'}</div></div><div class="row-btns" style="margin:0"><button class="pill" id="ps-gps">${I.pin}<span>Locate</span></button><button class="pill" id="ps-city">City</button></div></div>
       <div class="set stack"><div><div class="k">Calculation method</div><div class="d">Automatic uses the official method for the country you're in</div></div><select id="ps-m" style="width:100%;max-width:none;margin-top:10px">${Prayer.METHODS.map(([k, n]) => `<option value="${k}" ${PR.method === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="set stack"><div><div class="k">Asr time</div></div><div class="seg"><button data-mz="shafi" class="${PR.madhab !== 'hanafi' ? 'on' : ''}">Shafi'i, Maliki, Hanbali</button><button data-mz="hanafi" class="${PR.madhab === 'hanafi' ? 'on' : ''}">Hanafi</button></div></div></div>`;
     const close = () => { sheetRoot.innerHTML = ''; route(); };
@@ -867,9 +939,9 @@
   const UAE_ICS = { 'Ajman': 'ajman', 'Dubai': 'dubai', 'Sharjah': 'sharjah', 'Abu Dhabi': 'abu-dhabi', 'Al Ain': 'al-ain', 'Umm Al Quwain': 'umm-al-quwain', 'Ras Al Khaimah': 'ras-al-khaimah', 'Fujairah': 'fujairah' };
   function renderPrayer() {
     const PR = prayerState(), ar = LANG() === 'ar';
-    const head = `<header class="masthead"><div class="id">${MARK}<h1>Prayer<span class="ar">الصلاة</span></h1></div><button class="icon-btn" id="pset" aria-label="Prayer settings">${I.gear}</button></header>`;
+    const head = `<header class="masthead"><div class="id">${MARK}${mast('Prayer', 'الصلاة')}</div><button class="icon-btn" id="pset" aria-label="Prayer settings">${I.gear}</button></header>`;
     if (!PR.loc) {
-      app.innerHTML = `<section class="view">${head}<p class="tagline">${esc(Prayer.hijri())}</p>
+      app.innerHTML = `<section class="view">${head}<p class="tagline">${esc(hijriNow())}</p>
         <div class="pr-empty"><p>Set your location to see today's prayer times and the direction of the Qibla. It stays on this phone.</p>
         <div class="head-actions" style="justify-content:flex-start"><button class="pill primary" id="gps">${I.pin}<span>Use my location</span></button><button class="pill" id="city">Choose a city</button></div></div></section>${navHTML('p')}`;
       wireNav(); $('#pset').onclick = prayerSettings; $('#gps').onclick = () => findMe(route); $('#city').onclick = () => pickCity(route);
@@ -881,20 +953,21 @@
       const q = Prayer.qibla(PR.loc), km = Prayer.distanceKm(PR.loc, Prayer.KAABA);
       const methodName = (Prayer.METHODS.find((m) => m[0] === r.method) || [0, r.method])[1];
       const slug = PR.loc.src === 'city' || PR.loc.name !== 'Your location' ? UAE_ICS[PR.loc.near] : null;
+      const subURL = slug ? icsURL(slug + '.ics') : '';
       const uaeMethod = r.method === 'uae';
       app.innerHTML = `<section class="view">${head}
-        <p class="tagline">${esc(Prayer.hijri(now))}${ar ? ` <span class="ar-prose">${esc(Prayer.hijriAr(now))}</span>` : ''}</p>
+        <p class="tagline">${esc(hijriNow(now))}${ar && !isAr() ? ` <span class="ar-prose">${esc(Prayer.hijriAr(now))}</span>` : ''}</p>
         <div class="pr-next">
           <div class="label">Next prayer</div>
-          <div class="pr-name">${Prayer.NAMES[nx.key]}<span class="ar">${Prayer.AR[nx.key]}</span></div>
-          <div class="pr-at">${fmtTime(nx.at, tz)}<span>in ${fmtIn(nx.at - now)}</span></div>
+          <div class="pr-name">${prName(nx.key)}${isAr() ? '' : `<span class="ar">${Prayer.AR[nx.key]}</span>`}</div>
+          <div class="pr-at">${fmtTime(nx.at, tz)}<span>${isAr() ? 'بعد' : 'in'} ${fmtIn(nx.at - now)}</span></div>
         </div>
-        <div class="pr-list">${Prayer.ORDER.map((k) => `<div class="pr-row ${k === cur ? 'now' : ''} ${t[k] < now && k !== cur ? 'past' : ''} ${k === 'sunrise' ? 'minor' : ''}"><span class="pn">${Prayer.NAMES[k]}</span><span class="pa ar">${Prayer.AR[k]}</span><span class="pt">${fmtTime(t[k], tz)}</span></div>`).join('')}</div>
-        <button class="pr-card" id="qb"><span class="qb-mini" style="--q:${q}deg"><i></i></span><span class="mid"><span class="k">Qibla</span><span class="d">${Math.round(q)}° from north, ${Math.round(km).toLocaleString()} km to the Kaaba</span></span>${I.next}</button>
+        <div class="pr-list">${Prayer.ORDER.map((k) => `<div class="pr-row ${k === cur ? 'now' : ''} ${t[k] < now && k !== cur ? 'past' : ''} ${k === 'sunrise' ? 'minor' : ''}"><span class="pn">${prName(k)}</span>${isAr() ? '<span class="pa"></span>' : `<span class="pa ar">${Prayer.AR[k]}</span>`}<span class="pt">${fmtTime(t[k], tz)}</span></div>`).join('')}</div>
+        <button class="pr-card" id="qb"><span class="qb-mini" style="--q:${q}deg"><i></i></span><span class="mid"><span class="k">Qibla</span><span class="d">${isAr() ? `${Math.round(q)}° من الشمال، ${Math.round(km).toLocaleString('en-US')} كم إلى الكعبة` : `${Math.round(q)}° from north, ${Math.round(km).toLocaleString()} km to the Kaaba`}</span></span>${I.next}</button>
         <div class="pr-card alerts"><span class="ic">${I.bell}</span><span class="mid"><span class="k">Alerts at each prayer</span>
-          <span class="d">${slug && uaeMethod ? 'Adds a Prayer times calendar to your iPhone with an alert at each prayer. When iPhone asks, tap Subscribe, turn off Remove Alerts, then tap Add.' : 'Adds the next six months of prayer times to your iPhone Calendar, each with an alert. Open the file from Downloads after saving it.'}</span>
-          ${slug && uaeMethod ? `<a class="pill primary" href="webcal://${location.host}${location.pathname.replace(/[^/]*$/, '')}ics/${slug}.ics">${I.bell}<span>Add to Calendar</span></a>` : `<button class="pill primary" id="icsdl">${I.down}<span>Save calendar file</span></button>`}</span></div>
-        <p class="pr-foot">${esc(PR.loc.name)}${PR.loc.src === 'gps' ? ', from your phone' : ''}. ${esc(methodName)}${PR.madhab === 'hanafi' ? ', Hanafi Asr' : ''}. <button class="tj-link inline" id="pchg">Change</button></p>
+          <span class="d">${calHelp(slug && uaeMethod, 'prayer')}</span>
+          ${calButtons(slug && uaeMethod ? subURL : '', 'icsdl')}</span></div>
+        <p class="pr-foot">${isAr() ? `${esc(tr(PR.loc.name))}${PR.loc.src === 'gps' ? '، من هاتفك' : ''}. ${esc(tr(methodName))}${PR.madhab === 'hanafi' ? '، العصر على المذهب الحنفي' : ''}.` : `${esc(PR.loc.name)}${PR.loc.src === 'gps' ? ', from your phone' : ''}. ${esc(methodName)}${PR.madhab === 'hanafi' ? ', Hanafi Asr' : ''}.`} <button class="tj-link inline" id="pchg">Change</button></p>
       </section>${navHTML('p')}`;
       wireNav();
       $('#pset').onclick = prayerSettings; $('#pchg').onclick = prayerSettings;
@@ -903,7 +976,7 @@
       if (dl) dl.onclick = () => {
         const text = Prayer.ics(PR.loc, PR, new Date(), 183, PR.loc.name);
         const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }));
-        const a = document.createElement('a'); a.href = url; a.download = `Prayer times ${PR.loc.name}.ics`; document.body.appendChild(a); a.click(); a.remove();
+        const a = document.createElement('a'); a.href = url; a.download = `Prayer times ${PR.loc.name.replace(/[^\w ]/g, '')}.ics`; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       };
     };
@@ -919,7 +992,7 @@
     const q = Prayer.qibla(PR.loc), km = Prayer.distanceKm(PR.loc, Prayer.KAABA);
     let ticks = '';
     for (let d = 0; d < 360; d += 5) { const long = d % 30 === 0; ticks += `<line x1="0" y1="${long ? -128 : -132}" x2="0" y2="-140" transform="rotate(${d})" class="${long ? 'lg' : ''}"/>`; }
-    const lbl = [['N', 0], ['E', 90], ['S', 180], ['W', 270]].map(([t, d]) => `<text transform="rotate(${d}) translate(0 -108) rotate(${-d})" class="${t === 'N' ? 'n' : ''}">${t}</text>`).join('');
+    const lbl = (isAr() ? [['ش', 0], ['ق', 90], ['ج', 180], ['غ', 270]] : [['N', 0], ['E', 90], ['S', 180], ['W', 270]]).map(([t, d]) => `<text transform="rotate(${d}) translate(0 -108) rotate(${-d})" class="${d === 0 ? 'n' : ''}">${t}</text>`).join('');
     app.innerHTML = `<section class="qibla" id="qbs">
       <div class="bar"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button><div class="bar-title"><div class="t">Qibla</div></div><span style="width:40px"></span></div>
       <div class="qb-wrap"><div class="qb-pointer"></div>
@@ -930,7 +1003,7 @@
           <circle r="5" class="hub"/>
         </svg></div>
       <div class="qb-status" id="qst">Hold your phone flat</div>
-      <div class="qb-sub">${Math.round(q)}° from north. ${Math.round(km).toLocaleString()} km to the Kaaba.</div>
+      <div class="qb-sub">${isAr() ? `${Math.round(q)}° من الشمال. ${Math.round(km).toLocaleString('en-US')} كم إلى الكعبة.` : `${Math.round(q)}° from north. ${Math.round(km).toLocaleString()} km to the Kaaba.`}</div>
       <div class="qb-act"><button class="pill primary" id="qgo" hidden>${I.mihrab}<span>Start compass</span></button></div>
       <p class="qb-note">Keep the phone flat and away from metal, magnets and other phones. If it seems off, move it in a figure 8 to recalibrate.</p>
     </section>`;
@@ -984,7 +1057,7 @@
       <div class="bar"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button><div class="bar-title"><div class="t">Memorise</div></div><button class="icon-btn" id="hset" aria-label="Memorisation settings">${I.gear}</button></div>
       <div class="hz-nav"><button class="round" id="pv" aria-label="Previous ayah">${I.back}</button><div class="hz-key"><div class="k" id="hk"></div><div class="d" id="hp"></div></div><button class="round" id="nx" aria-label="Next ayah">${I.next}</button></div>
       <div class="hz-text" id="ht"></div>
-      <div class="hz-tr" id="htr"></div>
+      <div class="hz-tr" id="htr" data-nt dir="auto"></div>
       <div class="hz-tools">
         <div class="seg" id="hm">${[['show', 'Show all'], ['first', 'First letters'], ['hide', 'Hide']].map(([v, l]) => `<button data-v="${v}" class="${hide === v ? 'on' : ''}">${l}</button>`).join('')}</div>
         <div class="hz-row"><span class="label">Repeat</span><div class="seg" id="hr">${[[3, '3'], [5, '5'], [10, '10'], [20, '20'], [0, '∞']].map(([v, l]) => `<button data-v="${v}" class="${rep === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
@@ -996,7 +1069,7 @@
     const ht = $('#ht'), hz = $('#hz');
     function paintText() {
       const v = d.v[a - 1];
-      $('#hk').textContent = `${c.en} ${s}:${a}`;
+      $('#hk').textContent = `${sn(s)} ${s}:${a}`;
       $('#hp').textContent = `${memorisedIn(s)} of ${c.c} memorised`;
       ht.innerHTML = v.w.map((w, j) => {
         const full = (TJ && TJ[a - 1] && TJ[a - 1][j]) || esc(w[0]);
@@ -1062,15 +1135,15 @@
     const L = LANG(), R = ROOTS[root], RA = ROOTS_AR && ROOTS_AR[root];
     const occ = []; for (let i = 0; i < X.o.length; i += 3) occ.push([X.o[i], X.o[i + 1], X.o[i + 2]]);
     const bySurah = new Map(); occ.forEach((o) => { if (!bySurah.has(o[0])) bySurah.set(o[0], []); const L2 = bySurah.get(o[0]), last = L2[L2.length - 1]; if (last && last[1] === o[1]) last[3].push(o[2]); else L2.push([o[0], o[1], o[2], [o[2]]]); });
-    const meaning = L === 'ar' && RA ? `<p class="rt-m ar-prose" dir="rtl">${esc(RA.m)}</p>` : `<p class="rt-m">${esc(R ? R.m : '')}</p>${L === 'both' && RA ? `<p class="rt-m ar-prose" dir="rtl">${esc(RA.m)}</p>` : ''}`;
+    const meaning = L === 'ar' && RA ? `<p class="rt-m ar-prose" dir="rtl">${esc(RA.m)}</p>` : `<p class="rt-m" data-nt dir="ltr">${esc(R ? R.m : '')}</p>${L === 'both' && RA ? `<p class="rt-m ar-prose" dir="rtl">${esc(RA.m)}</p>` : ''}`;
     app.innerHTML = `<section class="view root-view">
       <div class="bar solid"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button><div class="bar-title"><div class="t">Root</div></div><span style="width:40px"></span></div>
       <div class="rt-head"><div class="rt-letters ar">${esc(rootLetters(root))}</div>${meaning}
         <p class="rt-n">${occ.length.toLocaleString()} ${occ.length === 1 ? 'time' : 'times'} in ${bySurah.size} ${bySurah.size === 1 ? 'surah' : 'surahs'}</p></div>
       <div class="group-t">Forms it takes</div>
-      <div class="rt-forms">${X.f.map(([ar, gl, n]) => `<span class="rt-f"><b class="ar">${esc(ar)}</b><span>${esc(gl)}</span><i>${n}</i></span>`).join('')}</div>
+      <div class="rt-forms">${X.f.map(([ar, gl, n]) => `<span class="rt-f"><b class="ar">${esc(ar)}</b>${L === 'ar' ? '' : `<span data-nt dir="ltr">${esc(gl)}</span>`}<i>${n}</i></span>`).join('')}</div>
       <div class="group-t">Where it appears</div>
-      <div id="rtl">${[...bySurah.entries()].map(([sn, list]) => `<div class="rt-g" data-s="${sn}"><div class="rt-gh"><span>${esc(meta(sn).en)}</span><span class="ar">${esc(meta(sn).ar)}</span><span class="n">${list.length}</span></div><div class="rt-items" data-n="${list.length}" style="min-height:${Math.min(list.length, 40) * 96}px"></div></div>`).join('')}</div>
+      <div id="rtl">${[...bySurah.entries()].map(([sn, list]) => `<div class="rt-g" data-s="${sn}"><div class="rt-gh"><span>${esc(isAr() ? meta(sn).ar : meta(sn).en)}</span>${isAr() ? '' : `<span class="ar">${esc(meta(sn).ar)}</span>`}<span class="n">${list.length}</span></div><div class="rt-items" data-n="${list.length}" style="min-height:${Math.min(list.length, 40) * 96}px"></div></div>`).join('')}</div>
     </section>`;
     $('#back').onclick = () => history.length > 1 ? history.back() : go('#/');
     const fill = async (g) => {
@@ -1079,7 +1152,7 @@
       if (!data) { box.innerHTML = '<div class="empty">Needs internet the first time.</div>'; return; }
       box.innerHTML = bySurah.get(sn).map(([s2, a2, w2, ws]) => {
         const v = data.v[a2 - 1];
-        return `<button class="rt-i" data-go="#/a/${s2}/${a2}/${w2}"><div class="rt-k"><span>${s2}:${a2}</span><span class="g">${ws.map((x) => esc(cleanGloss(v.w[x - 1][1]))).join(', ')}</span></div>
+        return `<button class="rt-i" data-go="#/a/${s2}/${a2}/${w2}"><div class="rt-k"><span>${s2}:${a2}</span><span class="g" data-nt dir="ltr" ${L === 'ar' ? 'hidden' : ''}>${ws.map((x) => esc(cleanGloss(v.w[x - 1][1]))).join(', ')}</span></div>
           <div class="rt-ar ar">${v.w.map((w, j) => ws.includes(j + 1) ? `<mark>${esc(w[0])}</mark>` : esc(w[0])).join(' ')}</div></button>`;
       }).join('');
       box.style.minHeight = '';
@@ -1110,11 +1183,11 @@
     const pm = await pageMap(), K = S.khatm;
     const head = `<div class="bar solid"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button><div class="bar-title"><div class="t">Khatm</div></div><span style="width:40px"></span></div>`;
     const pageStart = (p) => pm.p[p - 1], pageEndAyah = (p) => { if (p >= 604) return [114, 6]; const [s2, a2] = pm.p[p]; return a2 > 1 ? [s2, a2 - 1] : [s2 - 1, meta(s2 - 1).c]; };
-    const where = (p1, p2) => { const [s1, a1] = pageStart(p1), [s2, a2] = pageEndAyah(p2); return `${meta(s1).en} ${s1}:${a1} to ${s1 === s2 ? '' : meta(s2).en + ' '}${s2}:${a2}`; };
+    const where = (p1, p2) => { const [s1, a1] = pageStart(p1), [s2, a2] = pageEndAyah(p2); return `${sn(s1)} ${s1}:${a1} to ${s1 === s2 ? '' : sn(s2) + ' '}${s2}:${a2}`; };
     if (!K) {
       const ram = nextRamadan(), toRam = ram ? Math.round((ram - new Date()) / 86400000) : 0;
       const opts = [[30, 'One juz a day', '30 days'], [60, 'Half a juz a day', '2 months'], [90, 'A third of a juz a day', '3 months'], [182, 'Steady', '6 months'], [365, 'Gentle', 'A year']];
-      if (toRam > 7) opts.unshift([toRam, 'Before Ramadan', `By ${ram.toLocaleDateString([], { day: 'numeric', month: 'short' })}`]);
+      if (toRam > 7) opts.unshift([toRam, 'Before Ramadan', `By ${ram.toLocaleDateString(LOC(), { day: 'numeric', month: isAr() ? 'long' : 'short' })}`]);
       app.innerHTML = `<section class="view">${head}<div class="kh-intro"><h2>Read the whole Quran</h2><p>Choose a pace. Each day gets its share of the 604 pages, and you tick it off when you've read it.</p></div>
         <div class="set-group">${opts.map(([d2, t, sub]) => `<button class="set-row" data-d="${d2}"><span class="st">${t}</span><span class="sv">${sub}, ${Math.ceil(604 / d2)} pages a day</span>${I.next}</button>`).join('')}</div>
         <div class="set-group pad"><div class="set"><div class="k">Your own number of days</div><input id="kd" type="number" inputmode="numeric" min="3" max="1000" placeholder="45" class="num-in"></div></div></section>`;
@@ -1137,7 +1210,7 @@
         <div class="head-actions" style="justify-content:flex-start"><button class="pill primary" id="kread">${I.book}<span>Start reading</span></button><button class="pill ${tDone ? 'saved' : ''}" id="kdone">${I.check}<span>${tDone ? 'Read' : 'Mark as read'}</span></button></div></div>`}
       <div class="group-t">All days</div>
       <div class="kh-days">${Array.from({ length: K.days }, (_, d2) => { const [a2, b2] = portion(K, d2), ok = (K.done || []).includes(d2); const dt = new Date(K.start + 'T12:00:00'); dt.setDate(dt.getDate() + d2);
-        return `<button class="kh-d ${ok ? 'ok' : ''} ${d2 === i ? 'today' : ''} ${d2 < di && !ok ? 'late' : ''}" data-d="${d2}"><span class="c">${ok ? I.check : ''}</span><span class="mid"><span class="k">Day ${d2 + 1}, pages ${a2} to ${b2}</span><span class="d">${dt.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}, from ${meta(pageStart(a2)[0]).en}</span></span></button>`; }).join('')}</div>
+        return `<button class="kh-d ${ok ? 'ok' : ''} ${d2 === i ? 'today' : ''} ${d2 < di && !ok ? 'late' : ''}" data-d="${d2}"><span class="c">${ok ? I.check : ''}</span><span class="mid"><span class="k">Day ${d2 + 1}, pages ${a2} to ${b2}</span><span class="d">${dt.toLocaleDateString(LOC(), { weekday: isAr() ? 'long' : 'short', day: 'numeric', month: isAr() ? 'long' : 'short' })}, from ${sn(pageStart(a2)[0])}</span></span></button>`; }).join('')}</div>
       <button class="pill" id="kreset" style="margin-top:20px">${I.trash}<span>End this plan</span></button>
     </section>`;
     $('#back').onclick = () => go('#/');
@@ -1166,18 +1239,18 @@
     const st = adhkarState(), mine = st[kind], L = LANG();
     const remaining = (x) => Math.max(0, x.n - (mine[x.o] || 0));
     const PR = S.prayer, slug = PR && PR.loc ? UAE_ICS[PR.loc.near] : null;
-    const remind = slug ? `<a class="pill" href="webcal://${location.host}${location.pathname.replace(/[^/]*$/, '')}ics/${slug}-adhkar.ics">${I.bell}<span>Daily reminder</span></a>` : (PR && PR.loc ? `<button class="pill" id="adl">${I.bell}<span>Daily reminder</span></button>` : '');
+    const remind = slug ? calButtons(icsURL(slug + '-adhkar.ics'), 'adl', 'Daily reminder') : (PR && PR.loc ? calButtons('', 'adl', 'Daily reminder') : '');
     app.innerHTML = `<section class="view adhkar-view">
       <div class="bar solid"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button><div class="bar-title"><div class="t">${kind === 'morning' ? 'Morning adhkar' : 'Evening adhkar'}</div></div><button class="icon-btn" id="arst" aria-label="Start again">${I.replay}</button></div>
       <p class="adh-intro">${kind === 'morning' ? 'Said after Fajr, until the sun rises.' : 'Said after Asr, until the sun sets.'} Tap a card each time you say it.</p>
       <div class="adh-prog"><i id="ap"></i></div><p class="adh-pn" id="apn"></p>
       <div id="al">${list.map((x) => `<article class="adh ${remaining(x) ? '' : 'done'}" data-o="${x.o}">
           <div class="adh-ar ar">${esc(x.ar).replace(/\n/g, '<br>')}</div>
-          ${L !== 'ar' ? `<p class="adh-tr">${esc(x.tr)}</p>` : ''}
-          <details class="adh-more"><summary>${L === 'ar' ? 'الفضل والمصدر' : 'Virtue and source'}</summary>${L !== 'ar' ? `<p>${esc(x.f)}</p><p class="src">${esc(x.s)}</p>` : ''}${L !== 'en' ? `<p class="ar-prose" dir="rtl">${esc(x.fa)}</p><p class="src ar-prose" dir="rtl">${esc(x.sa)}</p>` : ''}</details>
+          ${L !== 'ar' ? `<p class="adh-tr" data-nt dir="ltr">${esc(x.tr)}</p>` : ''}
+          <details class="adh-more"><summary>${L === 'ar' || isAr() ? 'الفضل والمصدر' : 'Virtue and source'}</summary>${L !== 'ar' ? `<p data-nt dir="ltr">${esc(x.f)}</p><p class="src" data-nt dir="ltr">${esc(x.s)}</p>` : ''}${L !== 'en' ? `<p class="ar-prose" dir="rtl">${esc(x.fa)}</p><p class="src ar-prose" dir="rtl">${esc(x.sa)}</p>` : ''}</details>
           <div class="adh-foot"><span class="adh-n">${x.n > 1 ? `${x.n} times` : 'Once'}</span><span class="adh-c" aria-live="polite">${remaining(x) ? remaining(x) : I.check}</span></div>
         </article>`).join('')}</div>
-      <div class="adh-end"><p id="aend"></p><div class="head-actions">${remind}</div></div>
+      <div class="adh-end"><p id="aend"></p>${remind ? `<p class="adh-rem">${calHelp(!!slug, 'adhkar')}</p>` : ''}<div class="head-actions">${remind}</div></div>
     </section>`;
     const paintProg = () => { const done = list.filter((x) => !remaining(x)).length; $('#ap').style.width = (done / list.length * 100) + '%'; $('#apn').textContent = done === list.length ? 'All done for today' : `${done} of ${list.length} done`; $('#aend').textContent = done === list.length ? (kind === 'morning' ? 'Your morning adhkar are complete.' : 'Your evening adhkar are complete.') : ''; };
     app.querySelectorAll('.adh').forEach((el) => el.addEventListener('click', (e) => {
@@ -1187,29 +1260,30 @@
       const r = remaining(x), c = el.querySelector('.adh-c');
       c.innerHTML = r ? r : I.check; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
       if (S.settings.dhikrSound) Dhikr.tick(!r);
+      buzz(r ? 9 : 40);
       if (!r) { el.classList.add('done'); const D = dhikrState(); D.total = (D.total || 0) + x.n; S.days[today()] = (S.days[today()] || 0) + 1; save(); const nxt = [...app.querySelectorAll('.adh:not(.done)')][0]; if (nxt) setTimeout(() => nxt.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250); }
       paintProg();
     }));
     $('#back').onclick = () => go('#/d');
     $('#arst').onclick = () => { if (confirm('Start these adhkar again from the top?')) { st[kind] = {}; save(); route(); } };
-    const adl = $('#adl'); if (adl) adl.onclick = () => { const text = Prayer.icsAdhkar(PR.loc, PR, new Date(), 183, PR.loc.name); const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' })); const a2 = document.createElement('a'); a2.href = url; a2.download = `Adhkar reminders ${PR.loc.name}.ics`; document.body.appendChild(a2); a2.click(); a2.remove(); };
+    const adl = $('#adl'); if (adl) adl.onclick = () => { const text = Prayer.icsAdhkar(PR.loc, PR, new Date(), 183, PR.loc.name); const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' })); const a2 = document.createElement('a'); a2.href = url; a2.download = `Adhkar reminders ${PR.loc.name.replace(/[^\w ]/g, '')}.ics`; document.body.appendChild(a2); a2.click(); a2.remove(); };
     paintProg();
   }
 
   /* ---------------- settings: a short list of sections, each with its own page ---------------- */
   function openSettings(startAt) {
     const st = S.settings;
-    const r0 = st.reciter, l0 = st.lang, tj0 = st.tajweed;
+    const r0 = st.reciter, l0 = st.lang, tj0 = st.tajweed, ui0 = st.ui;
     sheetRoot.innerHTML = `<div class="sheet-bg" id="sbg"></div><div class="sheet settings" role="dialog" aria-label="Settings"><div class="grab"></div><div id="sc"></div></div>`;
     const sc = $('#sc');
     let paint = null;
-    const close = () => { if (paint) DL.listeners.delete(paint); sheetRoot.innerHTML = ''; const h = location.hash.replace(/^#\/?/, ''); if (!h) renderHome(); else if ((h.startsWith('s/') && st.reciter !== r0) || (st.lang !== l0 && !h.startsWith('d/')) || (st.tajweed !== tj0 && (h.startsWith('s/') || h.startsWith('a/') || h.startsWith('h/')))) route(); };
+    const close = () => { if (paint) DL.listeners.delete(paint); sheetRoot.innerHTML = ''; if (st.ui !== ui0) renderMini(); const h = location.hash.replace(/^#\/?/, ''); if (!h) renderHome(); else if ((h.startsWith('s/') && st.reciter !== r0) || st.ui !== ui0 || (st.lang !== l0 && !h.startsWith('d/')) || (st.tajweed !== tj0 && (h.startsWith('s/') || h.startsWith('a/') || h.startsWith('h/')))) route(); };
     $('#sbg').onclick = close;
-    const langName = { en: 'English', ar: 'العربية', both: 'English and Arabic' };
+    const langName = () => isAr() ? { en: 'الإنجليزية', ar: 'العربية', both: 'العربية والإنجليزية' } : { en: 'English', ar: 'العربية', both: 'English and Arabic' };
     const memCount = Object.keys(S.hifz || {}).length;
     const SECTIONS = [
       ['listen', I.speaker, 'Listening', () => reciterName(st.reciter)],
-      ['read', I.book, 'Reading', () => langName[st.lang || 'en'] + (st.tajweed ? ', tajweed' : '')],
+      ['read', I.book, 'Reading', () => langName()[st.lang || 'en'] + (st.tajweed ? (isAr() ? '، التجويد' : ', tajweed') : '')],
       ['hifz', I.replay, 'Memorisation', () => `Repeat ${st.hifzRepeat === 0 ? 'without end' : (st.hifzRepeat || 5) + ' times'}`],
       ['offline', I.down, 'Offline', () => { const n = Object.keys(S.dl).filter((k) => +k.split(':')[0] === st.reciter).length; return n ? `${n} ${n === 1 ? 'surah' : 'surahs'} saved` : 'Text saved'; }],
       ['progress', I.spark, 'Your progress', () => `${streak()} day streak`],
@@ -1222,13 +1296,19 @@
     const tg = (k, label, desc) => `<div class="set"><div><div class="k">${label}</div>${desc ? `<div class="d">${desc}</div>` : ''}</div><button class="toggle ${st[k] ? 'on' : ''}" data-k="${k}" aria-label="${label}"></button></div>`;
     const PAGES = {
       home() {
-        sc.innerHTML = head('Settings') + `<div class="set-group">${SECTIONS.map(([k, ic, t, v]) => `<button class="set-row" data-p="${k}"><span class="si">${ic}</span><span class="st">${t}</span><span class="sv">${esc(v())}</span>${I.next}</button>`).join('')}</div>
+        sc.innerHTML = head('Settings') + `<div class="set-group pad"><div class="set lang-set"><div class="k">App language</div><div class="seg" id="ui" data-nt>${[['en', 'English'], ['ar', 'العربية']].map(([v, l]) => `<button data-v="${v}" class="${(st.ui || 'en') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
+          <div class="set-group">${SECTIONS.map(([k, ic, t, v]) => `<button class="set-row" data-p="${k}"><span class="si">${ic}</span><span class="st">${t}</span><span class="sv">${esc(v())}</span>${I.next}</button>`).join('')}</div>
           <p class="note">Private: no account and no tracking. Everything stays on this phone.</p>`;
         wireHead(); sc.querySelectorAll('[data-p]').forEach((b) => b.onclick = () => show(b.dataset.p));
+        sc.querySelectorAll('#ui button').forEach((b) => b.onclick = () => {
+          const v = b.dataset.v; if (v === st.ui) return;
+          st.ui = v; if (v === 'ar' && st.lang === 'en') st.lang = 'ar'; else if (v === 'en' && st.lang === 'ar') st.lang = 'en';
+          save(); I18N.set(v); if (needAr()) loadRootsAr(); show('home');
+        });
       },
       listen() {
         sc.innerHTML = head('Listening', true) + `<div class="set-group pad">
-          <div class="set"><div><div class="k">Reciter</div><div class="d">For surahs, ayahs and memorisation</div></div><select id="rec">${RECITERS.map(([id, n]) => `<option value="${id}" ${id === st.reciter ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+          <div class="set"><div><div class="k">Reciter</div><div class="d">For surahs, ayahs and memorisation</div></div><select id="rec">${RECITERS.map(([id]) => `<option value="${id}" ${id === st.reciter ? 'selected' : ''}>${esc(reciterName(id))}</option>`).join('')}</select></div>
           ${tg('continueNext', 'Keep going into the next surah', 'When a surah ends, start the next one')}
           ${tg('follow', 'Follow along', 'Scroll to the ayah being recited')}
           ${tg('autoWord', 'Speak each word', 'Plays the word when you open it')}</div>`;
@@ -1266,7 +1346,7 @@
           const r = st.reciter, left = INDEX.filter((c) => !isSaved(r, c.n)), bytes = left.reduce((t, c) => t + ((SIZES[r] || [])[c.n - 1] || 0), 0);
           if (DL.cur || DL.queue.length) { cancelDownloads(); return; }
           if (!left.length) return toast('All surahs are already saved');
-          if (confirm(`Save ${left.length} surahs by ${reciterName(r)}? About ${mb(bytes)}. Keep the app open and use Wi-Fi.`)) left.forEach((c) => queueDownload(r, c.n));
+          if (confirm(isAr() ? `حفظ ${pl(left.length, 'surah')} بصوت ${reciterName(r)}؟ الحجم نحو ${mb(bytes)}. أبقِ التطبيق مفتوحًا واستخدم شبكة Wi-Fi.` : `Save ${left.length} surahs by ${reciterName(r)}? About ${mb(bytes)}. Keep the app open and use Wi-Fi.`)) left.forEach((c) => queueDownload(r, c.n));
         };
         $('#clr').onclick = async () => {
           if (!Object.keys(S.dl).length) return toast('Nothing saved yet');
@@ -1277,7 +1357,9 @@
           if (!$('#aud')) return;
           const r = st.reciter, mine = Object.keys(S.dl).filter((k) => +k.split(':')[0] === r), all = Object.values(S.dl).reduce((t, b) => t + b, 0);
           const busy = DL.cur || DL.queue.length;
-          $('#aud').textContent = `${mine.length} of 114 surahs by ${reciterName(r)}` + (all ? `, ${mb(all)} in total` : '') + (busy ? `. Saving, ${DL.queue.length + (DL.cur ? 1 : 0)} to go` : '');
+          const togo = DL.queue.length + (DL.cur ? 1 : 0);
+          $('#aud').textContent = isAr() ? `${mine.length} من 114 سورة بصوت ${reciterName(r)}` + (all ? `، ${mb(all)} إجمالًا` : '') + (busy ? `. جارٍ الحفظ، بقي ${pl(togo, 'surah')}` : '')
+            : `${mine.length} of 114 surahs by ${reciterName(r)}` + (all ? `, ${mb(all)} in total` : '') + (busy ? `. Saving, ${togo} to go` : '');
           $('#dlall').innerHTML = busy ? `${I.close}<span>Stop saving</span>` : `${I.down}<span>${mine.length ? 'Save the rest' : 'Save all 114 surahs'}</span>`;
           const bar = $('#allp'); bar.hidden = !busy;
           if (busy) { const cur = DL.cur ? (DL.progress[dlKey(DL.cur.r, DL.cur.s)] || 0) : 0; $('#allp i').style.width = ((mine.length + cur) / 114 * 100) + '%'; }
@@ -1293,7 +1375,7 @@
           <div class="set"><span class="k">Day streak</span><span class="v">${streak()}</span></div>
           <div class="set"><span class="k">Ayahs memorised</span><span class="v">${mem.toLocaleString()}</span></div>
           <div class="set"><span class="k">Dhikr said</span><span class="v">${(D.total || 0).toLocaleString()}</span></div>
-          <div class="set"><span class="k">Khatm plan</span><span class="v">${K ? `${khatmDone(K)} of 604 pages` : 'None'}</span></div></div>
+          <div class="set"><span class="k">Khatm plan</span><span class="v">${K ? `${khatmDone(K)} of 604 pages` : 'No plan'}</span></div></div>
           <div class="set-group pad">
             <button class="set-row plain danger" id="r1"><span class="st">Reset reading progress</span></button>
             <button class="set-row plain danger" id="r2"><span class="st">Clear memorised ayahs</span></button>

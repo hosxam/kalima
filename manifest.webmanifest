@@ -1,15 +1,26 @@
 {
+  "id": "./",
   "name": "Kalima — word by word Quran",
   "short_name": "Kalima",
+  "description": "A private, word-by-word Quran companion: meanings, roots, recitation, prayer times and dhikr.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone"],
   "orientation": "portrait",
   "background_color": "#0D1430",
   "theme_color": "#0D1430",
+  "dir": "auto",
+  "categories": ["books", "education", "lifestyle"],
   "icons": [
-    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Prayer times", "short_name": "Prayer", "url": "./#/p", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Qibla", "url": "./#/p/qibla", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Dhikr", "url": "./#/d", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Morning and evening adhkar", "short_name": "Adhkar", "url": "./#/d/morning", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]}
   ]
 }

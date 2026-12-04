@@ -2,11 +2,11 @@
    - shell: app files, replaced on every update
    - data:  Quran text, roots and recitation timings, kept across updates
    - audio: saved recitations, managed by the page and never touched here */
-const SHELL = 'kalima-shell-v11';
+const SHELL = 'kalima-shell-v12';
 const DATA = 'kalima-data-v1';
 const KEEP = [SHELL, DATA, 'kalima-audio-v1'];
-const SHELL_FILES = ['./', 'index.html', 'style.css', 'app.js', 'scenes.js', 'adhan.js', 'prayer.js', 'dhikr.js', 'journey.js', 'manifest.webmanifest',
-  'fonts/amiri-quran.woff2', 'fonts/newsreader-400-normal.woff2', 'fonts/newsreader-500-normal.woff2', 'fonts/newsreader-600-normal.woff2', 'fonts/newsreader-400-italic.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const SHELL_FILES = ['./', 'index.html', 'style.css', 'app.js', 'i18n.js', 'scenes.js', 'adhan.js', 'prayer.js', 'dhikr.js', 'journey.js', 'manifest.webmanifest',
+  'fonts/amiri-quran.woff2', 'fonts/newsreader-400-normal.woff2', 'fonts/newsreader-500-normal.woff2', 'fonts/newsreader-600-normal.woff2', 'fonts/newsreader-400-italic.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 const DATA_FILES = ['data/index.json', 'data/roots.json', 'data/roots_ar.json', 'data/t/sizes.json', 'data/s/1.json', 'data/ar/1.json', 'data/adhkar.json', 'data/pages.json', 'data/roots_idx.json'];
 
 self.addEventListener('install', (e) => {

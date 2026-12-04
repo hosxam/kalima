@@ -80,7 +80,7 @@
     catch (e) { return ''; }
   }
   function hijriAr(date = new Date()) {
-    try { return new Intl.DateTimeFormat('ar-u-ca-islamic-umalqura-nu-arab', { day: 'numeric', month: 'long', year: 'numeric' }).format(date); }
+    try { return new Intl.DateTimeFormat('ar-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(date); }
     catch (e) { return ''; }
   }
 
