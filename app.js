@@ -25,6 +25,7 @@
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z"/><path d="M12 6.5v13"/></svg>',
     beads: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="4.5" r="1.6"/><circle cx="17.3" cy="6.7" r="1.6"/><circle cx="19.5" cy="12" r="1.6"/><circle cx="17.3" cy="17.3" r="1.6"/><circle cx="6.7" cy="6.7" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="6.7" cy="17.3" r="1.6"/><path d="M12 19.5v2.5M10.5 22h3"/></svg>',
+    dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>',
     minus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12"/></svg>',
     target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></svg>',
     sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>',
@@ -670,17 +671,15 @@
     const virtue = set || single;
     let count = D.cur[id] || 0, dismissed = count >= total;
     app.innerHTML = `<section class="journey" id="jr"><canvas id="jc"></canvas>
-      <div class="jr-top">
-        <div class="bar"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button><div class="bar-title"><div class="label" style="color:#ffe9c4">${set ? (ar ? set.titleAr : set.title) : 'Dhikr'}</div></div>
-          ${set ? '<span style="width:40px"></span>' : `<button class="icon-btn" id="tg" aria-label="Change target">${I.target}</button>`}</div>
+      <header class="jr-top">
+        <div class="jr-bar"><button class="jr-icon" id="back" aria-label="Back">${I.back}</button><button class="jr-icon" id="menu" aria-label="Options">${I.dots}</button></div>
         <div class="jr-ar" id="jar"></div><div class="jr-tr" id="jtr"></div><div class="jr-en" id="jen"></div>
-        <div class="jr-prog"><i id="jp"></i></div><div class="jr-count" id="jn"></div><div class="jr-sub" id="jsub"></div>
-      </div>
+        <div class="jr-n" id="jn"></div><div class="jr-prog"><i id="jp"></i></div><div class="jr-sub" id="jsub"></div>
+      </header>
+      <div class="jr-hint" id="hint">Tap anywhere</div>
       <div class="jr-done" id="jdone" hidden></div>
-      <div class="jr-bottom"><button class="round" id="undo" aria-label="Undo one">${I.minus}</button><span class="jr-hint" id="hint">Tap anywhere for each one</span>
-        <button class="round" id="snd" aria-label="Sound">${S.settings.dhikrSound ? I.sound : I.mute}</button><button class="round" id="rs" aria-label="Start again">${I.replay}</button></div>
     </section>`;
-    const J = Dhikr.Journey($('#jc'));
+    const J = Journey($('#jc'), { target: total });
     function stepAt(c) {
       let acc = 0;
       for (let i = 0; i < steps.length; i++) { if (c < acc + steps[i][1] || i === steps.length - 1) return { i, d: Dhikr.byId(steps[i][0]), within: c - acc, len: steps[i][1] }; acc += steps[i][1]; }
@@ -692,24 +691,22 @@
         lastStep = st.i;
         $('#jar').textContent = st.d.ar; $('#jtr').textContent = st.d.tr;
         $('#jen').innerHTML = ar ? `<span dir="rtl">${esc(st.d.arM)}</span>` : both ? `${esc(st.d.en)}<span class="jr-enar" dir="rtl">${esc(st.d.arM)}</span>` : esc(st.d.en);
-        $('#jar').classList.toggle('long', st.d.ar.length > 40); $('#jr').classList.toggle('long', st.d.ar.length > 40);
-        ['#jar', '#jtr', '#jen'].forEach((k) => { const el = $(k); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
+        $('#jr').classList.toggle('long', st.d.ar.length > 40);
+        ['#jar', '#jtr', '#jen'].forEach((k) => { const el = $(k); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); });
       }
       $('#jp').style.width = Math.min(100, count / total * 100) + '%';
       $('#jn').textContent = count.toLocaleString();
-      $('#jsub').textContent = set ? (done ? `${total} of ${total}` : `${st.d.tr} · ${Math.min(st.within, st.len)} of ${st.len}`) : `of ${total}`;
-      J.set(count, count / total, done);
-      $('#hint').textContent = done ? 'You can keep going' : count === 0 ? 'Tap anywhere for each one' : `${(total - count).toLocaleString()} to go`;
+      $('#jsub').textContent = set && !done ? `${Math.min(st.within, st.len)} / ${st.len}` : '';
+      $('#hint').classList.toggle('gone', count > 0);
       const box = $('#jdone');
       if (done && !dismissed) {
         box.hidden = false;
-        box.innerHTML = `<div class="jd-card"><div class="label" style="color:var(--gold)">${ar ? 'وصلت' : 'You reached the garden'}</div>
-          <div class="jd-n">${total}</div><div class="jd-v" ${ar ? 'dir="rtl"' : ''}>${esc(ar ? virtue.va : virtue.v)}</div>${both ? `<div class="jd-v ar-prose" dir="rtl">${esc(virtue.va)}</div>` : ''}
+        box.innerHTML = `<div class="jd"><div class="jd-k">${ar ? 'اكتمل' : 'Complete'}</div>
+          <p class="jd-v" ${ar ? 'dir="rtl"' : ''}>${esc(ar ? virtue.va : virtue.v)}</p>${both ? `<p class="jd-v ar-prose" dir="rtl">${esc(virtue.va)}</p>` : ''}
           <div class="jd-src">${esc(virtue.src)}</div>
-          <div class="jd-btns"><button class="pill" id="again">${I.replay}<span>Again</span></button><button class="pill primary" id="keep">Keep going</button></div></div>`;
+          <div class="jd-btns"><button id="again">${ar ? 'من جديد' : 'Again'}</button><button id="fin">${ar ? 'تم' : 'Done'}</button></div></div>`;
         $('#again').onclick = (e) => { e.stopPropagation(); reset(); };
-        $('#keep').onclick = (e) => { e.stopPropagation(); dismissed = true; box.hidden = true; };
-        $('#hint').textContent = '';
+        $('#fin').onclick = (e) => { e.stopPropagation(); go('#/d'); };
       } else if (!done) { box.hidden = true; dismissed = false; }
     }
     let saveT = 0;
@@ -720,35 +717,40 @@
       if (n > 0) S.days[today()] = (S.days[today()] || 0) + 1;
     }
     function add() {
-      if (!$('#jdone').hidden) return;
       const st = stepAt(Math.min(count, total - 1));
+      if (count >= total && !$('#jdone').hidden) { dismissed = true; $('#jdone').hidden = true; } // keep going past the goal
       count++; D.cur[id] = count; credit(st.d.id, 1);
       const boundary = count === total || (set && st.within + 1 === st.len);
       if (S.settings.dhikrSound) Dhikr.tick(boundary);
-      paint(); saveSoon();
+      J.set(count); paint(); saveSoon();
     }
-    function undo() { if (count <= 0) return; count--; const st = stepAt(Math.min(count, total - 1)); D.cur[id] = count; credit(st.d.id, -1); paint(); saveSoon(); }
-    function reset() { count = 0; D.cur[id] = 0; dismissed = false; save(); J.jumpTo(0, 0); lastStep = -1; paint(); }
-    const jr = $('#jr');
-    jr.addEventListener('pointerdown', (e) => { if (e.target.closest('button') || e.target.closest('.jd-card')) return; e.preventDefault(); add(); });
+    function undo() { if (count <= 0) return; count--; const st = stepAt(Math.min(count, total - 1)); D.cur[id] = count; credit(st.d.id, -1); J.set(count); paint(); saveSoon(); }
+    function reset() { count = 0; D.cur[id] = 0; dismissed = false; save(); J.jumpTo(0); lastStep = -1; paint(); }
+    $('#jr').addEventListener('pointerdown', (e) => { if (e.target.closest('button') || e.target.closest('.jd')) return; e.preventDefault(); add(); });
     $('#back').onclick = () => go('#/d');
-    $('#undo').onclick = undo;
-    $('#rs').onclick = () => { if (count === 0 || confirm('Start this dhikr again from zero?')) reset(); };
-    $('#snd').onclick = () => { S.settings.dhikrSound = !S.settings.dhikrSound; save(); $('#snd').innerHTML = S.settings.dhikrSound ? I.sound : I.mute; };
-    if (!set) $('#tg').onclick = () => {
-      sheetRoot.innerHTML = `<div class="sheet-bg" id="sbg"></div><div class="sheet"><div class="grab"></div><div class="sheet-head"><h3>How many?</h3><button class="icon-btn" id="sx" aria-label="Close">${I.close}</button></div>
-        <div class="target-grid">${[33, 99, 100, 300, 500, 1000].map((n) => `<button class="pill ${n === total ? 'primary' : ''}" data-n="${n}">${n}</button>`).join('')}</div>
-        <div class="set"><div class="k">Your own number</div><input id="tn" type="number" inputmode="numeric" min="1" max="100000" placeholder="${total}" class="num-in"></div>
-        <button class="pill primary" id="tok" style="width:100%;justify-content:center;margin-top:14px">Set</button></div>`;
+    $('#menu').onclick = () => {
+      const opts = set ? [] : [33, 99, 100, 300, 1000];
+      sheetRoot.innerHTML = `<div class="sheet-bg" id="sbg"></div><div class="sheet"><div class="grab"></div>
+        <div class="sheet-head"><h3>${set ? esc(ar ? set.titleAr : set.title) : 'Options'}</h3><button class="icon-btn" id="sx" aria-label="Close">${I.close}</button></div>
+        <div class="menu-list">
+          <button id="m-undo" ${count ? '' : 'disabled'}>${I.minus}<span>Undo last count</span></button>
+          <button id="m-reset" ${count ? '' : 'disabled'}>${I.replay}<span>Start again from zero</span></button>
+          <button id="m-snd">${S.settings.dhikrSound ? I.sound : I.mute}<span>Sound ${S.settings.dhikrSound ? 'on' : 'off'}</span></button>
+        </div>
+        ${opts.length ? `<div class="group-t">How many</div><div class="target-grid">${opts.map((n) => `<button class="pill ${n === total ? 'primary' : ''}" data-n="${n}">${n}</button>`).join('')}</div>
+          <div class="set"><div class="k">Your own number</div><input id="tn" type="number" inputmode="numeric" min="1" max="100000" placeholder="${total}" class="num-in"></div>` : ''}</div>`;
       const closeS = () => { sheetRoot.innerHTML = ''; };
-      const apply = (n) => { n = Math.max(1, Math.min(100000, Math.round(n))); D.targets[id] = n; save(); closeS(); route(); };
       $('#sbg').onclick = closeS; $('#sx').onclick = closeS;
+      $('#m-undo').onclick = () => { undo(); closeS(); };
+      $('#m-reset').onclick = () => { reset(); closeS(); };
+      $('#m-snd').onclick = () => { S.settings.dhikrSound = !S.settings.dhikrSound; save(); closeS(); };
+      const apply = (n) => { n = Math.max(1, Math.min(100000, Math.round(n))); D.targets[id] = n; save(); closeS(); route(); };
       sheetRoot.querySelectorAll('[data-n]').forEach((b) => b.onclick = () => apply(+b.dataset.n));
-      $('#tok').onclick = () => { const v = +$('#tn').value; if (v > 0) apply(v); else closeS(); };
+      const tn = $('#tn'); if (tn) tn.onchange = () => { if (+tn.value > 0) apply(+tn.value); };
     };
-    const onKey = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); add(); } };
+    const onKey = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); add(); } else if (e.key === 'Backspace') undo(); };
     addEventListener('keydown', onKey);
-    J.jumpTo(count, count / total);
+    J.jumpTo(count);
     paint();
     cleanup = () => { J.stop(); removeEventListener('keydown', onKey); clearTimeout(saveT); save(); };
   }
