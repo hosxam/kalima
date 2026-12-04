@@ -18,6 +18,7 @@
   --arsize:1; --tabbar-h:56px;
   --glow:var(--gold); --dim:var(--ink-2); --faint:var(--ink-3); --mono:var(--ui); --sans:var(--ui);
 }
+[hidden]{display:none !important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-variant-numeric:lining-nums}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--ui);overscroll-behavior:none}
 body{-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;font-size:16px;line-height:1.4}
@@ -341,3 +342,80 @@ body.has-mini .view{padding-bottom:calc(var(--sb) + 96px)}
   *,*::before,*::after{animation-duration:.01ms !important;animation-delay:0s !important;transition-duration:.01ms !important}
   ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none !important}
 }
+
+/* ---------- tajweed (tuned for the lapis background) ---------- */
+.t-madda_normal{color:#F2C46D}
+.t-madda_permissible{color:#FF9F4A}
+.t-madda_obligatory{color:#FF6B6B}
+.t-madda_necessary{color:#E5384F}
+.t-ghunnah,.t-idgham_shafawi{color:#4FD083}
+.t-idgham_ghunnah{color:#3DB871}
+.t-ikhafa,.t-ikhafa_shafawi{color:#9BE08F}
+.t-iqlab{color:#52D3C8}
+.t-qalaqah{color:#63AEFF}
+.t-idgham_wo_ghunnah,.t-idgham_mutajanisayn,.t-idgham_mutaqaribayn{color:#A4AFBF}
+.t-ham_wasl,.t-slnt,.t-laam_shamsiyah{color:#8A877F}
+.sw b,.w .a b,.ayah .ar b{font-weight:inherit}
+.tj-link{font-size:13px;color:var(--gold);margin-top:8px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(216,179,106,.4)}
+.tj-link.inline{margin:0 0 0 4px;font-size:inherit}
+.tj-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.tj-sw{width:28px;height:12px;border-radius:6px;background:currentColor;flex:none}
+
+/* ---------- prayer ---------- */
+.pr-empty{margin-top:22px;padding:18px;border-radius:14px;background:var(--surface)}
+.pr-empty p{margin:0 0 4px;color:var(--ink-2);line-height:1.5}
+.pr-next{margin:22px 0 8px}
+.pr-name{font-family:var(--serif);font-size:44px;font-weight:500;line-height:1.05;margin-top:2px}
+.pr-name .ar{font-size:26px;color:var(--gold);margin-left:12px;font-weight:400;vertical-align:4px}
+.pr-at{font-size:20px;font-weight:600;margin-top:6px;font-variant-numeric:tabular-nums}
+.pr-at span{font-weight:400;color:var(--ink-2);font-size:16px;margin-left:10px}
+.pr-list{margin:18px 0 6px;border-radius:14px;background:var(--surface);padding:4px 16px}
+.pr-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.pr-row:last-child{border-bottom:0}
+.pr-row .pn{flex:1;font-size:16.5px;font-weight:500}
+.pr-row .pa{font-size:19px;color:var(--ink-2)}
+.pr-row .pt{width:84px;text-align:right;font-size:16.5px;font-variant-numeric:tabular-nums}
+.pr-row.past{opacity:.45}
+.pr-row.minor .pn,.pr-row.minor .pt{font-size:14.5px;color:var(--ink-2)}
+.pr-row.now .pn,.pr-row.now .pt{color:var(--gold);font-weight:600}
+.pr-row.now .pa{color:var(--gold)}
+.pr-card{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin-top:12px;padding:15px 16px;border-radius:14px;background:var(--surface);color:var(--ink)}
+.pr-card > svg{width:18px;height:18px;color:var(--ink-3);flex:none}
+.pr-card .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pr-card .k{font-size:16px;font-weight:600}
+.pr-card .d{font-size:13px;color:var(--ink-2);line-height:1.45}
+.pr-card.alerts{align-items:flex-start}
+.pr-card.alerts .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);color:var(--gold);flex:none}
+.pr-card.alerts .ic svg{width:19px;height:19px}
+.pr-card.alerts .pill{align-self:flex-start;margin-top:10px;text-decoration:none}
+.qb-mini{width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(216,179,106,.6);position:relative;flex:none}
+.qb-mini i{position:absolute;left:50%;top:50%;width:2px;height:13px;margin-left:-1px;margin-top:-13px;background:var(--gold);border-radius:1px;transform-origin:50% 100%;transform:rotate(var(--q))}
+.pr-foot{font-size:12.5px;color:var(--ink-3);margin-top:16px;line-height:1.5}
+.menu-list-btn{display:block;width:100%;text-align:left;padding:13px 4px;font-size:16px;border-bottom:1px solid var(--line)}
+.menu-list-btn:active{background:rgba(241,234,219,.05)}
+
+/* ---------- qibla compass ---------- */
+.qibla{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(var(--st) + 6px) 20px calc(var(--sb) + 18px);overflow:hidden}
+.qibla .bar{position:relative;margin:0 -8px;padding:0;top:auto;width:calc(100% + 16px)}
+.qb-wrap{position:relative;width:min(84vw,340px);aspect-ratio:1;margin-top:5vh}
+.qb-pointer{position:absolute;left:50%;top:-14px;width:0;height:0;margin-left:-9px;border-left:9px solid transparent;border-right:9px solid transparent;border-top:14px solid var(--ink);z-index:2}
+.qb-dial{width:100%;height:100%;will-change:transform}
+.qb-dial .rim{fill:none;stroke:rgba(216,179,106,.5);stroke-width:1.5}
+.qb-dial .face{fill:var(--surface)}
+.qb-dial .ticks line{stroke:rgba(241,234,219,.35);stroke-width:1.2}
+.qb-dial .ticks line.lg{stroke:rgba(241,234,219,.8);stroke-width:2}
+.qb-dial .labels text{fill:var(--ink-2);font:600 15px var(--ui);text-anchor:middle;dominant-baseline:central}
+.qb-dial .labels text.n{fill:var(--ink)}
+.qb-dial .qline{stroke:rgba(216,179,106,.55);stroke-width:2;stroke-dasharray:4 5}
+.qb-dial .kaaba{fill:#141414;stroke:var(--gold);stroke-width:1.5}
+.qb-dial .kband{fill:var(--gold)}
+.qb-dial .hub{fill:var(--gold)}
+.qibla.aligned .qb-dial .face{fill:#1f2a4f}
+.qibla.aligned .qb-dial .rim{stroke:var(--gold);stroke-width:3}
+.qibla.aligned .qb-dial .qline{stroke:var(--gold);stroke-dasharray:none}
+.qibla.aligned .qb-pointer{border-top-color:var(--gold)}
+.qb-status{font-family:var(--serif);font-size:24px;line-height:1.25;max-width:330px;font-weight:500;margin-top:5vh;text-align:center;min-height:34px}
+.qibla.aligned .qb-status{color:var(--gold)}
+.qb-sub{font-size:14px;color:var(--ink-2);margin-top:6px;text-align:center}
+.qb-act{margin-top:18px}
+.qb-note{font-size:12.5px;color:var(--ink-3);text-align:center;max-width:320px;line-height:1.5;margin-top:auto}

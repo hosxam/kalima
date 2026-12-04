@@ -30,6 +30,9 @@
     target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></svg>',
     sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>',
     mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
+    mihrab: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 21V11c0-4 3.5-6.5 7-9 3.5 2.5 7 5 7 9v10z"/><path d="M9.5 21v-6.5c0-1.6 1.1-2.8 2.5-3.8 1.4 1 2.5 2.2 2.5 3.8V21"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
   };
 
@@ -39,7 +42,7 @@
   const KEY = 'kalima.v1';
   const defaults = { last: null, bookmarks: [], days: {}, seen: {}, words: 0, dl: {}, textSaved: false,
     dhikr: null, arSaved: false,
-    settings: { reciter: 7, autoWord: true, translit: true, arsize: 1, continueNext: true, follow: true, lang: 'en', dhikrSound: true } };
+    settings: { reciter: 7, autoWord: true, translit: true, arsize: 1, continueNext: true, follow: true, lang: 'en', dhikrSound: true, tajweed: false } };
   let S;
   try { S = Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY) || '{}')); S.settings = Object.assign({}, defaults.settings, S.settings || {}); }
   catch (e) { S = JSON.parse(JSON.stringify(defaults)); }
@@ -77,6 +80,8 @@
   const acache = {}; let ROOTS_AR = null;
   async function arData(n) { if (!acache[n]) acache[n] = getJSON(`data/ar/${n}.json`).catch((e) => { delete acache[n]; throw e; }); return acache[n]; }
   async function loadRootsAr() { if (!ROOTS_AR) { try { ROOTS_AR = await getJSON('data/roots_ar.json'); } catch (e) { ROOTS_AR = null; } } return ROOTS_AR; }
+  const tjcache = {};
+  async function tjData(n) { if (!tjcache[n]) tjcache[n] = getJSON(`data/tj/${n}.json`).catch((e) => { delete tjcache[n]; throw e; }); return tjcache[n]; }
   const LANG = () => S.settings.lang || 'en';
   const needAr = () => LANG() !== 'en';
   const arCount = (n) => Number(n).toLocaleString('ar-EG');
@@ -309,7 +314,7 @@
   const parse = (h) => h.replace(/^#\/?/, '').split('/').filter(Boolean);
   function navKind(from, to) {
     const a = parse(from), b = parse(to);
-    const depth = (p) => !p[0] ? 0 : p[0] === 'd' ? (p[1] ? 1 : 0) : p[0] === 's' ? 1 : p[0] === 'a' ? 2 : 0;
+    const depth = (p) => !p[0] ? 0 : (p[0] === 'd' || p[0] === 'p') ? (p[1] ? 1 : 0) : p[0] === 's' ? 1 : p[0] === 'a' ? 2 : 0;
     const da = depth(a), db = depth(b);
     if (from === to) return 'none';
     if (da === 0 && db === 0) return 'tab';
@@ -323,12 +328,14 @@
     if (cleanup) { cleanup(); cleanup = null; }
     sheetRoot.innerHTML = '';
     const parts = parse(location.hash);
-    inExplore = parts[0] === 'a' || (parts[0] === 'd' && !!parts[1]);
-    document.body.classList.toggle('has-tabbar', !parts[0] || (parts[0] === 'd' && !parts[1]));
+    inExplore = parts[0] === 'a' || ((parts[0] === 'd' || parts[0] === 'p') && !!parts[1]);
+    document.body.classList.toggle('has-tabbar', !parts[0] || ((parts[0] === 'd' || parts[0] === 'p') && !parts[1]));
     renderMini();
     window.scrollTo(0, 0);
     try {
-      if (parts[0] === 'd' && parts[1]) renderJourney(parts[1]);
+      if (parts[0] === 'p' && parts[1] === 'qibla') renderQibla();
+      else if (parts[0] === 'p') renderPrayer();
+      else if (parts[0] === 'd' && parts[1]) renderJourney(parts[1]);
       else if (parts[0] === 'd') renderDhikrList();
       else if (parts[0] === 's' && meta(+parts[1])) await renderSurah(+parts[1], +parts[2] || 0);
       else if (parts[0] === 'a' && meta(+parts[1])) await renderExplore(+parts[1], Math.max(1, Math.min(+parts[2] || 1, meta(+parts[1]).c)));
@@ -437,6 +444,8 @@
   async function renderSurah(n, focus) {
     const c = meta(n), d = await surah(n);
     const A = needAr() ? await arData(n).catch(() => null) : null;
+    const TJ = S.settings.tajweed ? await tjData(n).catch(() => null) : null;
+    const wordHTML = (v, i, j) => (TJ && TJ[i] && TJ[i][j]) ? TJ[i][j] : esc(v.w[j][0]);
     const bism = (n !== 1 && n !== 9) ? `<div class="bism">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>` : '';
     const ayahs = d.v.map((v, i) => {
       const a = i + 1;
@@ -445,14 +454,14 @@
           <button data-act="play" aria-label="Play from this ayah">${I.play}</button>
           <button data-act="mark" class="${isBm(n, a) ? 'on' : ''}" aria-label="Bookmark">${isBm(n, a) ? I.marked : I.mark}</button>
           <button data-act="explore" aria-label="Explore words">${I.spark}</button></span></div>
-        <div class="ar">${v.w.map((w, j) => `<span class="sw" data-w="${j + 1}">${esc(w[0])}</span>`).join(' ')} ${ayahMark(a)}</div>
+        <div class="ar">${v.w.map((w, j) => `<span class="sw" data-w="${j + 1}">${wordHTML(v, i, j)}</span>`).join(' ')} ${ayahMark(a)}</div>
         ${meaningHTML(v, A, i, true)}</div>`;
     }).join('');
     app.innerHTML = `<section class="view surah-view">
       <div class="bar solid"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button><div class="bar-title"><div class="t">${esc(c.en)}</div></div><button class="icon-btn" id="gear" aria-label="Settings">${I.gear}</button></div>
       <div class="surah-head"><div class="ar">${esc(c.ar)}</div><div class="en">${esc(c.tr)}</div><div class="sub">${c.pl === 'makkah' ? 'Makki' : 'Madani'}, ${c.c} ayahs, juz ${c.j}</div>
         <div class="head-actions"><button class="pill primary" id="playall">${I.play}<span>Play surah</span></button><button class="pill" id="dl"></button></div>
-        <div class="reciter-line" id="recl"></div></div>
+        <div class="reciter-line" id="recl"></div>${TJ ? '<button class="tj-link" id="tjg">Tajweed colour guide</button>' : ''}</div>
       ${bism}<div id="ayahs">${ayahs}</div>
       <div class="pager">
         ${n > 1 ? `<button class="pill" data-go="#/s/${n - 1}">${I.back} ${esc(meta(n - 1).en)}</button>` : '<span></span>'}
@@ -460,6 +469,7 @@
       </div></section>`;
     $('#back').onclick = () => go('#/');
     $('#gear').onclick = openSettings;
+    if ($('#tjg')) $('#tjg').onclick = openTajweedGuide;
     app.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
     const r = () => S.settings.reciter;
     const playAll = $('#playall'), dlBtn = $('#dl');
@@ -521,6 +531,8 @@
   async function renderExplore(s, a) {
     const c = meta(s), d = await surah(s), v = d.v[a - 1], W = v.w;
     const L = LANG(), A = needAr() ? await arData(s).catch(() => null) : null;
+    const TJ = S.settings.tajweed ? await tjData(s).catch(() => null) : null;
+    const exWord = (i) => (TJ && TJ[a - 1] && TJ[a - 1][i]) ? TJ[a - 1][i] : esc(W[i][0]);
     if (needAr()) await loadRootsAr();
     const conceptsFor = (root) => { const R = root && (L === 'ar' ? ROOTS_AR && ROOTS_AR[root] : ROOTS[root]); return R ? R.c : []; };
     S.last = { s, a }; save();
@@ -532,7 +544,7 @@
         <div class="bar-title"><div class="label">${esc(c.en)} ${s}:${a}</div></div>
         <button class="icon-btn" id="bm" aria-label="Bookmark">${isBm(s, a) ? I.marked : I.mark}</button></div>
       <div class="ex-top" id="top"><div class="label"><span id="wc">${W.length} words</span><span id="hint">Tap a word</span></div>
-        <div class="ayah-words" id="aw">${W.map((w, i) => `<span class="w" data-i="${i}"><span class="a">${esc(w[0])}</span><span class="tick"></span><span class="n">${i + 1}</span></span>`).join('')}<span class="w end"><span class="a">${ayahMark(a)}</span></span></div></div>
+        <div class="ayah-words" id="aw">${W.map((w, i) => `<span class="w" data-i="${i}"><span class="a">${exWord(i)}</span><span class="tick"></span><span class="n">${i + 1}</span></span>`).join('')}<span class="w end"><span class="a">${ayahMark(a)}</span></span></div></div>
       <div class="ex-stage" id="stage"><canvas id="cv"></canvas><div class="ex-info" id="info"></div></div>
       <div class="ex-controls" id="ctl"></div></section>`;
     const ex = $('#ex'), info = $('#info'), ctl = $('#ctl'), cv = $('#cv'), top = $('#top');
@@ -653,7 +665,7 @@
 
   /* ---------------- bottom tab bar ---------------- */
   function navHTML(active) {
-    return `<nav class="tabbar"><button data-nav="#/" class="${active === 'q' ? 'on' : ''}">${I.book}<span>Quran</span></button><button data-nav="#/d" class="${active === 'd' ? 'on' : ''}">${I.beads}<span>Dhikr</span></button></nav>`;
+    return `<nav class="tabbar"><button data-nav="#/" class="${active === 'q' ? 'on' : ''}">${I.book}<span>Quran</span></button><button data-nav="#/p" class="${active === 'p' ? 'on' : ''}">${I.mihrab}<span>Prayer</span></button><button data-nav="#/d" class="${active === 'd' ? 'on' : ''}">${I.beads}<span>Dhikr</span></button></nav>`;
   }
   function wireNav() { app.querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav)); }
 
@@ -784,6 +796,166 @@
     cleanup = () => { J.stop(); removeEventListener('keydown', onKey); clearTimeout(saveT); save(); };
   }
 
+  /* ---------------- tajweed guide ---------------- */
+  function openTajweedGuide() {
+    const G = [
+      ['Prolong (madd)', [['madda_normal', 'Natural, 2 counts'], ['madda_permissible', 'Permitted, 2, 4 or 6 counts'], ['madda_obligatory', 'Required, 4 to 5 counts'], ['madda_necessary', 'Necessary, 6 counts']]],
+      ['Nasal sound (ghunnah), 2 counts', [['ghunnah', 'Ghunnah on noon or meem with shaddah'], ['idgham_ghunnah', 'Merging with ghunnah'], ['ikhafa', 'Hiding (ikhfa)'], ['iqlab', 'Turning noon into meem (iqlab)']]],
+      ['Other rules', [['qalaqah', 'Echo (qalqalah)'], ['idgham_wo_ghunnah', 'Merging without ghunnah'], ['ham_wasl', 'Silent: joining hamzah, solar laam and silent letters']]]
+    ];
+    const prev = sheetRoot.innerHTML;
+    sheetRoot.insertAdjacentHTML('beforeend', `<div class="sheet-bg" id="tbg" style="z-index:22"></div><div class="sheet" id="tsh" style="z-index:23"><div class="grab"></div>
+      <div class="sheet-head"><h3>Tajweed colours</h3><button class="icon-btn" id="tx" aria-label="Close">${I.close}</button></div>
+      ${G.map(([t, rows]) => `<div class="group-t">${t}</div>${rows.map(([c, d]) => `<div class="tj-row"><span class="tj-sw t-${c}"></span><span>${d}</span></div>`).join('')}`).join('')}
+      <div class="note">Colours follow the common colour-coded mushaf. Text: Quran.com tajweed edition.</div></div>`);
+    const close = () => { $('#tbg') && $('#tbg').remove(); $('#tsh') && $('#tsh').remove(); };
+    $('#tbg').onclick = close; $('#tx').onclick = close;
+  }
+
+  /* ---------------- prayer ---------------- */
+  const prayerState = () => S.prayer || (S.prayer = { loc: null, method: 'auto', madhab: 'shafi' });
+  const deviceTZ = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return undefined; } };
+  const cityTZ = (loc) => loc.tz || deviceTZ();
+  function fmtTime(d, tz) { try { return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: tz }); } catch (e) { return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } }
+  function fmtIn(ms) { const m = Math.max(0, Math.round(ms / 60000)); const h = Math.floor(m / 60), mm = m % 60; return h ? `${h} h ${mm} min` : `${mm} min`; }
+  function locate(done) {
+    if (!navigator.geolocation) { toast('Location isn\'t available on this device'); return; }
+    toast('Finding your location…');
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const lat = pos.coords.latitude, lng = pos.coords.longitude, n = Prayer.nearestCity(lat, lng);
+      const PR = prayerState();
+      PR.loc = { lat, lng, name: n.km < 40 ? n.city.name : 'Your location', near: n.city.name, tz: deviceTZ(), src: 'gps' };
+      save(); done && done();
+    }, (err) => { toast(err.code === 1 ? 'Location is off for Kalima. Choose a city instead.' : 'Couldn\'t get your location. Choose a city instead.'); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 6 * 3600e3 });
+  }
+  function pickCity(done) {
+    sheetRoot.innerHTML = `<div class="sheet-bg" id="sbg"></div><div class="sheet"><div class="grab"></div><div class="sheet-head"><h3>Choose a city</h3><button class="icon-btn" id="sx" aria-label="Close">${I.close}</button></div>
+      <label class="search">${I.search}<input id="cq" type="search" placeholder="Search cities" autocomplete="off"></label><div id="cl"></div></div>`;
+    const close = () => { sheetRoot.innerHTML = ''; };
+    $('#sbg').onclick = close; $('#sx').onclick = close;
+    const fill = () => { const q = $('#cq').value.trim().toLowerCase(); $('#cl').innerHTML = Prayer.CITIES.filter((c) => !q || c.name.toLowerCase().includes(q)).map((c, i) => `<button class="menu-list-btn" data-c="${Prayer.CITIES.indexOf(c)}">${esc(c.name)}</button>`).join('') || '<div class="empty">No city by that name. Try your location instead.</div>'; $('#cl').querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { const c = Prayer.CITIES[+b.dataset.c]; prayerState().loc = { lat: c.lat, lng: c.lng, name: c.name, near: c.name, tz: c.tz, src: 'city' }; save(); close(); done && done(); }); };
+    $('#cq').oninput = fill; fill();
+  }
+  function prayerSettings() {
+    const PR = prayerState();
+    sheetRoot.innerHTML = `<div class="sheet-bg" id="sbg"></div><div class="sheet"><div class="grab"></div><div class="sheet-head"><h3>Prayer settings</h3><button class="icon-btn" id="sx" aria-label="Close">${I.close}</button></div>
+      <div class="set"><div><div class="k">Location</div><div class="d">${PR.loc ? esc(PR.loc.name) + (PR.loc.src === 'gps' ? ', from your phone' : '') : 'Not set'}</div></div><div class="row-btns" style="margin:0"><button class="pill" id="ps-gps">${I.pin}<span>Locate</span></button><button class="pill" id="ps-city">City</button></div></div>
+      <div class="set stack"><div><div class="k">Calculation method</div><div class="d">Automatic uses the official method for the country you're in</div></div><select id="ps-m" style="width:100%;max-width:none;margin-top:10px">${Prayer.METHODS.map(([k, n]) => `<option value="${k}" ${PR.method === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="set stack"><div><div class="k">Asr time</div></div><div class="seg"><button data-mz="shafi" class="${PR.madhab !== 'hanafi' ? 'on' : ''}">Shafi'i, Maliki, Hanbali</button><button data-mz="hanafi" class="${PR.madhab === 'hanafi' ? 'on' : ''}">Hanafi</button></div></div></div>`;
+    const close = () => { sheetRoot.innerHTML = ''; route(); };
+    $('#sbg').onclick = close; $('#sx').onclick = close;
+    $('#ps-gps').onclick = () => locate(close);
+    $('#ps-city').onclick = () => pickCity(() => route());
+    $('#ps-m').onchange = (e) => { PR.method = e.target.value; save(); };
+    sheetRoot.querySelectorAll('[data-mz]').forEach((b) => b.onclick = () => { PR.madhab = b.dataset.mz; save(); sheetRoot.querySelectorAll('[data-mz]').forEach((x) => x.classList.toggle('on', x === b)); });
+  }
+  const UAE_ICS = { 'Ajman': 'ajman', 'Dubai': 'dubai', 'Sharjah': 'sharjah', 'Abu Dhabi': 'abu-dhabi', 'Al Ain': 'al-ain', 'Umm Al Quwain': 'umm-al-quwain', 'Ras Al Khaimah': 'ras-al-khaimah', 'Fujairah': 'fujairah' };
+  function renderPrayer() {
+    const PR = prayerState(), ar = LANG() === 'ar';
+    const head = `<header class="masthead"><div class="id">${MARK}<h1>Prayer<span class="ar">الصلاة</span></h1></div><button class="icon-btn" id="pset" aria-label="Prayer settings">${I.gear}</button></header>`;
+    if (!PR.loc) {
+      app.innerHTML = `<section class="view">${head}<p class="tagline">${esc(Prayer.hijri())}</p>
+        <div class="pr-empty"><p>Set your location to see today's prayer times and the direction of the Qibla. It stays on this phone.</p>
+        <div class="head-actions" style="justify-content:flex-start"><button class="pill primary" id="gps">${I.pin}<span>Use my location</span></button><button class="pill" id="city">Choose a city</button></div></div></section>${navHTML('p')}`;
+      wireNav(); $('#pset').onclick = prayerSettings; $('#gps').onclick = () => locate(route); $('#city').onclick = () => pickCity(route);
+      return;
+    }
+    const tz = cityTZ(PR.loc);
+    const draw = () => {
+      const now = new Date(), r = Prayer.times(PR.loc, now, PR), t = r.times, nx = Prayer.next(PR.loc, PR, now), cur = Prayer.current(PR.loc, PR, now);
+      const q = Prayer.qibla(PR.loc), km = Prayer.distanceKm(PR.loc, Prayer.KAABA);
+      const methodName = (Prayer.METHODS.find((m) => m[0] === r.method) || [0, r.method])[1];
+      const slug = PR.loc.src === 'city' || PR.loc.name !== 'Your location' ? UAE_ICS[PR.loc.near] : null;
+      const uaeMethod = r.method === 'uae';
+      app.innerHTML = `<section class="view">${head}
+        <p class="tagline">${esc(Prayer.hijri(now))}${ar ? ` <span class="ar-prose">${esc(Prayer.hijriAr(now))}</span>` : ''}</p>
+        <div class="pr-next">
+          <div class="label">Next prayer</div>
+          <div class="pr-name">${Prayer.NAMES[nx.key]}<span class="ar">${Prayer.AR[nx.key]}</span></div>
+          <div class="pr-at">${fmtTime(nx.at, tz)}<span>in ${fmtIn(nx.at - now)}</span></div>
+        </div>
+        <div class="pr-list">${Prayer.ORDER.map((k) => `<div class="pr-row ${k === cur ? 'now' : ''} ${t[k] < now && k !== cur ? 'past' : ''} ${k === 'sunrise' ? 'minor' : ''}"><span class="pn">${Prayer.NAMES[k]}</span><span class="pa ar">${Prayer.AR[k]}</span><span class="pt">${fmtTime(t[k], tz)}</span></div>`).join('')}</div>
+        <button class="pr-card" id="qb"><span class="qb-mini" style="--q:${q}deg"><i></i></span><span class="mid"><span class="k">Qibla</span><span class="d">${Math.round(q)}° from north, ${Math.round(km).toLocaleString()} km to the Kaaba</span></span>${I.next}</button>
+        <div class="pr-card alerts"><span class="ic">${I.bell}</span><span class="mid"><span class="k">Alerts at each prayer</span>
+          <span class="d">${slug && uaeMethod ? 'Adds a Prayer times calendar to your iPhone with an alert at each prayer. When iPhone asks, tap Subscribe, turn off Remove Alerts, then tap Add.' : 'Adds the next six months of prayer times to your iPhone Calendar, each with an alert. Open the file from Downloads after saving it.'}</span>
+          ${slug && uaeMethod ? `<a class="pill primary" href="webcal://${location.host}${location.pathname.replace(/[^/]*$/, '')}ics/${slug}.ics">${I.bell}<span>Add to Calendar</span></a>` : `<button class="pill primary" id="icsdl">${I.down}<span>Save calendar file</span></button>`}</span></div>
+        <p class="pr-foot">${esc(PR.loc.name)}${PR.loc.src === 'gps' ? ', from your phone' : ''}. ${esc(methodName)}${PR.madhab === 'hanafi' ? ', Hanafi Asr' : ''}. <button class="tj-link inline" id="pchg">Change</button></p>
+      </section>${navHTML('p')}`;
+      wireNav();
+      $('#pset').onclick = prayerSettings; $('#pchg').onclick = prayerSettings;
+      $('#qb').onclick = () => go('#/p/qibla');
+      const dl = $('#icsdl');
+      if (dl) dl.onclick = () => {
+        const text = Prayer.ics(PR.loc, PR, new Date(), 183, PR.loc.name);
+        const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }));
+        const a = document.createElement('a'); a.href = url; a.download = `Prayer times ${PR.loc.name}.ics`; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      };
+    };
+    draw();
+    const iv = setInterval(() => { if (!document.hidden && !sheetRoot.innerHTML) draw(); }, 30000);
+    cleanup = () => clearInterval(iv);
+  }
+
+  /* ---------------- qibla compass ---------------- */
+  function renderQibla() {
+    const PR = prayerState();
+    if (!PR.loc) { go('#/p'); return; }
+    const q = Prayer.qibla(PR.loc), km = Prayer.distanceKm(PR.loc, Prayer.KAABA);
+    let ticks = '';
+    for (let d = 0; d < 360; d += 5) { const long = d % 30 === 0; ticks += `<line x1="0" y1="${long ? -128 : -132}" x2="0" y2="-140" transform="rotate(${d})" class="${long ? 'lg' : ''}"/>`; }
+    const lbl = [['N', 0], ['E', 90], ['S', 180], ['W', 270]].map(([t, d]) => `<text transform="rotate(${d}) translate(0 -108) rotate(${-d})" class="${t === 'N' ? 'n' : ''}">${t}</text>`).join('');
+    app.innerHTML = `<section class="qibla" id="qbs">
+      <div class="bar"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button><div class="bar-title"><div class="t">Qibla</div></div><span style="width:40px"></span></div>
+      <div class="qb-wrap"><div class="qb-pointer"></div>
+        <svg class="qb-dial" id="dial" viewBox="-160 -160 320 320" aria-hidden="true">
+          <circle r="150" class="rim"/><circle r="141" class="face"/>
+          <g class="ticks">${ticks}</g><g class="labels">${lbl}</g>
+          <g transform="rotate(${q})"><line x1="0" y1="0" x2="0" y2="-118" class="qline"/><g transform="translate(0 -128)"><rect x="-9" y="-9" width="18" height="18" rx="2" class="kaaba"/><rect x="-9" y="-4" width="18" height="3" class="kband"/></g></g>
+          <circle r="5" class="hub"/>
+        </svg></div>
+      <div class="qb-status" id="qst">Hold your phone flat</div>
+      <div class="qb-sub">${Math.round(q)}° from north. ${Math.round(km).toLocaleString()} km to the Kaaba.</div>
+      <div class="qb-act"><button class="pill primary" id="qgo" hidden>${I.mihrab}<span>Start compass</span></button></div>
+      <p class="qb-note">Keep the phone flat and away from metal, magnets and other phones. If it seems off, move it in a figure 8 to recalibrate.</p>
+    </section>`;
+    $('#back').onclick = () => go('#/p');
+    const dial = $('#dial'), st = $('#qst'), root = $('#qbs');
+    let heading = null, shown = null, raf = 0, aligned = false, live = true;
+    function onOri(e) {
+      let h = null;
+      if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
+      else if (e.absolute && typeof e.alpha === 'number') h = 360 - e.alpha;
+      if (h == null) return;
+      const so = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+      heading = (h + so + 360) % 360;
+    }
+    function frame() {
+      if (!live) return;
+      raf = requestAnimationFrame(frame);
+      if (heading == null) return;
+      if (shown == null) shown = heading;
+      const d = ((heading - shown + 540) % 360) - 180; shown = (shown + d * 0.18 + 360) % 360; // smooth, across the 0/360 seam
+      dial.style.transform = `rotate(${-shown}deg)`;
+      const off = ((q - shown + 540) % 360) - 180, ok = Math.abs(off) < 4;
+      if (ok !== aligned) { aligned = ok; root.classList.toggle('aligned', ok); if (ok && navigator.vibrate) navigator.vibrate(30); }
+      st.textContent = ok ? 'You are facing the Qibla' : off > 0 ? `Turn right ${Math.round(off)}°` : `Turn left ${Math.round(-off)}°`;
+    }
+    function start() {
+      // iPhone reports webkitCompassHeading on deviceorientation; Android reports an absolute alpha on deviceorientationabsolute
+      addEventListener('deviceorientation', onOri, true);
+      addEventListener('deviceorientationabsolute', onOri, true);
+      setTimeout(() => { if (heading == null && live) st.textContent = 'No compass on this device. The Kaaba mark shows the direction from north.'; }, 3000);
+      raf = requestAnimationFrame(frame);
+      cleanup = () => { live = false; cancelAnimationFrame(raf); removeEventListener('deviceorientation', onOri, true); removeEventListener('deviceorientationabsolute', onOri, true); };
+    }
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const b = $('#qgo'); b.hidden = false; st.textContent = 'Tap Start compass to use your phone\'s compass';
+      b.onclick = async () => { try { const r = await DeviceOrientationEvent.requestPermission(); if (r === 'granted') { b.hidden = true; st.textContent = 'Hold your phone flat'; start(); } else st.textContent = 'Compass access was declined. Allow Motion & Orientation for Kalima to use it.'; } catch (e) { st.textContent = 'Couldn\'t start the compass.'; } };
+      cleanup = () => { live = false; };
+    } else start();
+  }
+
   /* ---------------- settings ---------------- */
   function openSettings() {
     const st = S.settings;
@@ -796,6 +968,7 @@
       <div class="set"><div><div class="k">Speak each word</div><div class="d">Plays the word when you open it</div></div><button class="toggle ${st.autoWord ? 'on' : ''}" data-k="autoWord" aria-label="Speak each word"></button></div>
       <div class="group-t">Reading</div>
       <div class="set stack"><div><div class="k">Meaning language</div><div class="d">Translation, word meanings and roots</div></div><div class="seg" id="lg">${[['en', 'English'], ['ar', 'العربية'], ['both', 'Both']].map(([v, l]) => `<button data-v="${v}" class="${(st.lang || 'en') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="set"><div><div class="k">Tajweed colours</div><div class="d">Colour the rules of recitation in the text. <button class="tj-link inline" id="tjg2">Colour guide</button></div></div><button class="toggle ${st.tajweed ? 'on' : ''}" data-k="tajweed" aria-label="Tajweed colours"></button></div>
       <div class="set"><div><div class="k">Transliteration</div><div class="d">Show how each word is pronounced</div></div><button class="toggle ${st.translit ? 'on' : ''}" data-k="translit" aria-label="Transliteration"></button></div>
       <div class="set"><div><div class="k">Arabic size</div></div><div class="seg" id="sz">${[[0.85, 'S'], [1, 'M'], [1.2, 'L'], [1.4, 'XL']].map(([v, l]) => `<button data-v="${v}" class="${+st.arsize === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="group-t">Offline</div>
@@ -805,11 +978,12 @@
         <div class="bar-prog" id="allp" hidden><i></i></div></div>
       <div class="set"><div><div class="k">Reset progress</div><div class="d">Clears streak, words explored and last position. Keeps bookmarks and downloads.</div></div><button class="pill" id="rst">Reset</button></div>
       <div class="note">Private: no account and no tracking. Everything stays on this phone.<br>Text, word meanings and Tafsir al-Muyassar: Quran.com. Arabic word meanings: al-Siraj fi Bayan Gharib al-Quran and Kalimat al-Quran via <a href="https://quranpedia.net" style="color:var(--glow)">Quranpedia.net</a> (2026-11-28). Roots: Quranic Arabic Corpus. Recitations: QuranicAudio. Root meanings are short AI-written study notes.</div></div>`;
-    const r0 = st.reciter, l0 = st.lang;
-    const close = () => { DL.listeners.delete(paint); sheetRoot.innerHTML = ''; const h = location.hash.replace(/^#\/?/, ''); if (!h) renderHome(); else if ((h.startsWith('s/') && st.reciter !== r0) || (st.lang !== l0 && !h.startsWith('d/'))) route(); };
+    const r0 = st.reciter, l0 = st.lang, tj0 = st.tajweed;
+    const close = () => { DL.listeners.delete(paint); sheetRoot.innerHTML = ''; const h = location.hash.replace(/^#\/?/, ''); if (!h) renderHome(); else if ((h.startsWith('s/') && st.reciter !== r0) || (st.lang !== l0 && !h.startsWith('d/')) || (st.tajweed !== tj0 && (h.startsWith('s/') || h.startsWith('a/')))) route(); };
     $('#sbg').onclick = close; $('#sx').onclick = close;
+    $('#tjg2').onclick = (e) => { e.stopPropagation(); openTajweedGuide(); };
     $('#rec').onchange = (e) => { st.reciter = +e.target.value; save(); if (P.mode) stop(); P.loadedKey = null; paint(); };
-    sheetRoot.querySelectorAll('.toggle').forEach((b) => b.onclick = () => { st[b.dataset.k] = !st[b.dataset.k]; b.classList.toggle('on', st[b.dataset.k]); save(); });
+    sheetRoot.querySelectorAll('.toggle').forEach((b) => b.onclick = () => { st[b.dataset.k] = !st[b.dataset.k]; b.classList.toggle('on', st[b.dataset.k]); save(); if (b.dataset.k === 'tajweed' && st.tajweed) saveAllText(); });
     $('#lg').querySelectorAll('button').forEach((b) => b.onclick = () => { st.lang = b.dataset.v; save(); if (needAr()) loadRootsAr(); $('#lg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
     $('#sz').querySelectorAll('button').forEach((b) => b.onclick = () => { st.arsize = +b.dataset.v; save(); applySettings(); $('#sz').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
     $('#rst').onclick = () => { if (confirm('Reset your progress?')) { S.days = {}; S.seen = {}; S.words = 0; S.last = null; save(); toast('Progress reset'); } };
@@ -840,15 +1014,16 @@
 
   /* ---------------- keep all text offline automatically ---------------- */
   async function saveAllText() {
-    if ((S.textSaved && S.arSaved) || !navigator.onLine) return;
+    if ((S.textSaved && S.arSaved && (!S.settings.tajweed || S.tjSaved)) || !navigator.onLine) return;
     persist();
     const urls = [];
     if (!S.textSaved) for (let k = 1; k <= 114; k++) urls.push(`data/s/${k}.json`);
     if (!S.arSaved) { urls.push('data/roots_ar.json'); for (let k = 1; k <= 114; k++) urls.push(`data/ar/${k}.json`); }
+    const wantTj = S.settings.tajweed && !S.tjSaved; if (wantTj) for (let k = 1; k <= 114; k++) urls.push(`data/tj/${k}.json`);
     let fail = 0, i = 0;
     const worker = async () => { while (i < urls.length) { const u = urls[i++]; try { const r = await fetch(u); if (!r.ok) fail++; } catch (e) { fail++; } } };
     await Promise.all([worker(), worker(), worker(), worker()]);
-    if (!fail) { S.textSaved = true; S.arSaved = true; save(); emitDL(); }
+    if (!fail) { S.textSaved = true; S.arSaved = true; if (wantTj) S.tjSaved = true; save(); emitDL(); }
   }
 
   /* ---------------- updates ---------------- */
