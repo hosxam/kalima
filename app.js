@@ -676,10 +676,11 @@
         <div class="jr-ar" id="jar"></div><div class="jr-tr" id="jtr"></div><div class="jr-en" id="jen"></div>
         <div class="jr-n" id="jn"></div><div class="jr-prog"><i id="jp"></i></div><div class="jr-sub" id="jsub"></div>
       </header>
+      <div class="jr-feet"><canvas class="foot l"></canvas><canvas class="foot r"></canvas></div>
       <div class="jr-hint" id="hint">Tap anywhere</div>
       <div class="jr-done" id="jdone" hidden></div>
     </section>`;
-    const J = Journey($('#jc'), { target: total });
+    const J = Journey($('#jc'), { target: total, feet: [...app.querySelectorAll('.foot')] });
     function stepAt(c) {
       let acc = 0;
       for (let i = 0; i < steps.length; i++) { if (c < acc + steps[i][1] || i === steps.length - 1) return { i, d: Dhikr.byId(steps[i][0]), within: c - acc, len: steps[i][1] }; acc += steps[i][1]; }
