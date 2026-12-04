@@ -23,13 +23,20 @@
     speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z"/><path d="M12 6.5v13"/></svg>',
+    beads: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="4.5" r="1.6"/><circle cx="17.3" cy="6.7" r="1.6"/><circle cx="19.5" cy="12" r="1.6"/><circle cx="17.3" cy="17.3" r="1.6"/><circle cx="6.7" cy="6.7" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="6.7" cy="17.3" r="1.6"/><path d="M12 19.5v2.5M10.5 22h3"/></svg>',
+    minus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12"/></svg>',
+    target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></svg>',
+    sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>',
+    mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
   };
 
   /* ---------------- storage ---------------- */
   const KEY = 'kalima.v1';
   const defaults = { last: null, bookmarks: [], days: {}, seen: {}, words: 0, dl: {}, textSaved: false,
-    settings: { reciter: 7, autoWord: true, translit: true, arsize: 1, continueNext: true, follow: true } };
+    dhikr: null, arSaved: false,
+    settings: { reciter: 7, autoWord: true, translit: true, arsize: 1, continueNext: true, follow: true, lang: 'en', dhikrSound: true } };
   let S;
   try { S = Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY) || '{}')); S.settings = Object.assign({}, defaults.settings, S.settings || {}); }
   catch (e) { S = JSON.parse(JSON.stringify(defaults)); }
@@ -64,6 +71,12 @@
   async function surah(n) { if (!cache[n]) cache[n] = getJSON(`data/s/${n}.json`).catch((e) => { delete cache[n]; throw e; }); return cache[n]; }
   async function timing(r, s) { const k = r + ':' + s; if (!tcache[k]) tcache[k] = getJSON(`data/t/${r}/${s}.json`).catch((e) => { delete tcache[k]; throw e; }); return tcache[k]; }
   const meta = (n) => INDEX[n - 1];
+  const acache = {}; let ROOTS_AR = null;
+  async function arData(n) { if (!acache[n]) acache[n] = getJSON(`data/ar/${n}.json`).catch((e) => { delete acache[n]; throw e; }); return acache[n]; }
+  async function loadRootsAr() { if (!ROOTS_AR) { try { ROOTS_AR = await getJSON('data/roots_ar.json'); } catch (e) { ROOTS_AR = null; } } return ROOTS_AR; }
+  const LANG = () => S.settings.lang || 'en';
+  const needAr = () => LANG() !== 'en';
+  const arCount = (n) => Number(n).toLocaleString('ar-EG');
 
   /* ---------------- helpers ---------------- */
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -301,10 +314,14 @@
     if (cleanup) { cleanup(); cleanup = null; }
     sheetRoot.innerHTML = '';
     const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-    inExplore = parts[0] === 'a'; renderMini();
+    inExplore = parts[0] === 'a' || (parts[0] === 'd' && !!parts[1]);
+    document.body.classList.toggle('has-tabbar', !parts[0] || (parts[0] === 'd' && !parts[1]));
+    renderMini();
     window.scrollTo(0, 0);
     try {
-      if (parts[0] === 's' && meta(+parts[1])) await renderSurah(+parts[1], +parts[2] || 0);
+      if (parts[0] === 'd' && parts[1]) renderJourney(parts[1]);
+      else if (parts[0] === 'd') renderDhikrList();
+      else if (parts[0] === 's' && meta(+parts[1])) await renderSurah(+parts[1], +parts[2] || 0);
       else if (parts[0] === 'a' && meta(+parts[1])) await renderExplore(+parts[1], Math.max(1, Math.min(+parts[2] || 1, meta(+parts[1]).c)));
       else renderHome();
     } catch (e) {
@@ -329,7 +346,8 @@
       ${cont}${install}
       <label class="search">${I.search}<input id="q" type="search" placeholder="Surah name, number, or 2:255" value="${esc(homeQuery)}" autocomplete="off" enterkeyhint="go"></label>
       <div class="tabs"><button class="tab ${homeTab === 'surahs' ? 'on' : ''}" data-t="surahs">Surahs</button><button class="tab ${homeTab === 'marks' ? 'on' : ''}" data-t="marks">Bookmarks · ${S.bookmarks.length}</button><button class="tab ${homeTab === 'saved' ? 'on' : ''}" data-t="saved">Offline audio</button></div>
-      <div class="list" id="list"></div></section>`;
+      <div class="list" id="list"></div></section>${navHTML('q')}`;
+    wireNav();
     if (last && meta(last.s)) {
       $('#cont').onclick = () => go(`#/a/${last.s}/${last.a}`);
       surah(last.s).then((d) => { const v = d.v[last.a - 1]; const el = $('#cont-ar'); if (v && el) el.textContent = v.w.map((w) => w[0]).join(' '); }).catch(() => {});
@@ -369,9 +387,27 @@
     return `<button class="row" data-h="${h}"><span class="num">${c.n}</span><span class="mid"><div class="en">${esc(c.en)}${saved ? `<span class="saved-dot" title="Saved offline">${I.check}</span>` : ''}</div><div class="sub">${esc(sub)}</div></span><span class="ar">${esc(c.ar)}</span></button>`;
   }
 
+  /* ---------------- meaning language ---------------- */
+  function meaningHTML(v, A, i, compact) {
+    const L = LANG(), en = `<div class="en">${esc(v.t)}</div>`;
+    if (L === 'en' || !A || !A.v[i]) return en;
+    const x = A.v[i];
+    const ar = (compact && x.g) ? `<div class="tafsir dim" dir="rtl">يُنظر تفسير الآية ${arCount(x.g)}</div>` : `<div class="tafsir" dir="rtl">${esc(x.m)}</div>`;
+    return L === 'ar' ? ar : en + ar;
+  }
+  // the Arabic meaning of a word: classical gharib dictionary first, then the root's meaning
+  function wordAr(A, a, i, root) {
+    const x = A && A.v[a - 1] && A.v[a - 1].w[i];
+    if (x) return { text: x[0], phrase: x[1], src: 'gharib' };
+    const R = root && ROOTS_AR && ROOTS_AR[root];
+    if (R) return { text: R.m, phrase: '', src: 'root' };
+    return { text: 'حرف أو أداة تربط الكلام وتبيّن معناه', phrase: '', src: 'none' };
+  }
+
   /* ---------------- surah ---------------- */
   async function renderSurah(n, focus) {
     const c = meta(n), d = await surah(n);
+    const A = needAr() ? await arData(n).catch(() => null) : null;
     const bism = (n !== 1 && n !== 9) ? `<div class="bism">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>` : '';
     const ayahs = d.v.map((v, i) => {
       const a = i + 1;
@@ -381,7 +417,7 @@
           <button data-act="mark" class="${isBm(n, a) ? 'on' : ''}" aria-label="Bookmark">${isBm(n, a) ? I.marked : I.mark}</button>
           <button data-act="explore" aria-label="Explore words">${I.spark}</button></span></div>
         <div class="ar">${v.w.map((w, j) => `<span class="sw" data-w="${j + 1}">${esc(w[0])}</span>`).join(' ')} ${ayahMark(a)}</div>
-        <div class="en">${esc(v.t)}</div></div>`;
+        ${meaningHTML(v, A, i, true)}</div>`;
     }).join('');
     app.innerHTML = `<section class="view surah-view">
       <div class="bar solid"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button><div class="bar-title"><div class="t">${esc(c.en)}</div></div><button class="icon-btn" id="gear" aria-label="Settings">${I.gear}</button></div>
@@ -455,6 +491,9 @@
   /* ---------------- explore ---------------- */
   async function renderExplore(s, a) {
     const c = meta(s), d = await surah(s), v = d.v[a - 1], W = v.w;
+    const L = LANG(), A = needAr() ? await arData(s).catch(() => null) : null;
+    if (needAr()) await loadRootsAr();
+    const conceptsFor = (root) => { const R = root && (L === 'ar' ? ROOTS_AR && ROOTS_AR[root] : ROOTS[root]); return R ? R.c : []; };
     S.last = { s, a }; save();
     if (P.mode === 'ayah' || P.mode === 'clip') stop();
     let idx = -1, scene = null, mode = 'intro';
@@ -485,7 +524,7 @@
       ex.className = 'explore intro' + (W.length <= 12 && v.t.length < 160 ? ' short' : '');
       app.querySelectorAll('.w.on').forEach((e) => e.classList.remove('on'));
       $('#wc').textContent = `${W.length} words`; $('#hint').textContent = 'tap a word';
-      info.innerHTML = `<div class="intro-tr">${esc(v.t)}</div>`;
+      info.innerHTML = `<div class="intro-tr">${L === 'ar' && A ? `<div class="ar-prose" dir="rtl">${esc(A.v[a - 1].m)}</div>` : esc(v.t)}${L === 'both' && A ? `<div class="ar-prose" dir="rtl">${esc(A.v[a - 1].m)}</div>` : ''}</div>`;
       scene = Scenes.play(cv, { root: '', gloss: s + ':' + a, concepts: [], quiet: true });
       ctl.innerHTML = `${speakerBtn()}<button class="pill primary" id="begin">Begin ${I.next}</button><button class="round" id="nx" aria-label="Next ayah">${I.next}</button>`;
       wireSpeaker();
@@ -505,12 +544,22 @@
       if (on) { const tr = top.getBoundingClientRect(), r = on.getBoundingClientRect(); if (r.top < tr.top || r.bottom > tr.bottom) on.scrollIntoView({ block: 'nearest', behavior: first ? 'auto' : 'smooth' }); }
       $('#wc').textContent = `Word ${i + 1} of ${W.length}`; $('#hint').textContent = 'swipe for next';
       const [ar, gl, tl, root] = W[i], R = root && ROOTS[root];
-      info.innerHTML = `<div class="gloss">${glossHTML(gl)}</div>
-        ${S.settings.translit ? `<div class="translit">${esc(tl)}</div>` : ''}
-        <div class="rootline">${R ? `<div class="rl"><span class="label">Root</span><span class="letters">${esc(rootLetters(root))}</span></div>
-          <div class="m">${esc(R.m)}</div><div class="cnt">This root appears ${R.n.toLocaleString()} times in the Quran</div>`
-          : `<div class="rl"><span class="label">No root</span></div><div class="m">a small word that joins and shapes the meaning around it</div>`}</div>`;
-      requestAnimationFrame(() => { if (mode === 'word' && idx === i) scene = Scenes.play(cv, { root, gloss: gl, concepts: R ? R.c : [], arabic: ar, translit: tl }); });
+      const WA = needAr() ? wordAr(A, a, i, root) : null, RA = root && ROOTS_AR && ROOTS_AR[root];
+      const srcLine = WA && WA.src === 'gharib' ? `<div class="srcline" dir="rtl">السراج في بيان غريب القرآن</div>` : '';
+      const phraseLine = WA && WA.phrase ? `<div class="phrase" dir="rtl">«${esc(WA.phrase)}»</div>` : '';
+      if (L === 'ar') {
+        info.innerHTML = `<div class="ex-ar" dir="rtl">${phraseLine}<div class="gloss-ar ${WA.text.length > 70 ? 'long' : ''}">${esc(WA.text)}</div>${srcLine}
+          ${R ? `<div class="rootline"><div class="rl"><span class="label">الجذر</span><span class="letters">${esc(rootLetters(root))}</span></div>
+            ${WA.src !== 'root' && RA ? `<div class="m ar-prose">${esc(RA.m)}</div>` : ''}<div class="cnt">ورد هذا الجذر ${arCount(R.n)} مرة في القرآن</div></div>` : ''}</div>`;
+      } else {
+        info.innerHTML = `<div class="gloss">${glossHTML(gl)}</div>
+          ${S.settings.translit ? `<div class="translit">${esc(tl)}</div>` : ''}
+          ${L === 'both' ? `<div class="both-ar" dir="rtl">${phraseLine}<span>${esc(WA.text)}</span>${srcLine}</div>` : ''}
+          <div class="rootline">${R ? `<div class="rl"><span class="label">Root</span><span class="letters">${esc(rootLetters(root))}</span></div>
+            <div class="m">${esc(R.m)}</div><div class="cnt">This root appears ${R.n.toLocaleString()} times in the Quran</div>`
+            : `<div class="rl"><span class="label">No root</span></div><div class="m">a small word that joins and shapes the meaning around it</div>`}</div>`;
+      }
+      requestAnimationFrame(() => { if (mode === 'word' && idx === i) scene = Scenes.play(cv, { root, gloss: gl, concepts: conceptsFor(root), arabic: ar, translit: tl }); });
       ctl.innerHTML = `<button class="round" id="pv" aria-label="Previous word">${I.back}</button>
         <div class="progress">${W.length <= 16 ? W.map((_, j) => `<span class="${j === i ? 'on' : j < i ? 'done' : ''}"></span>`).join('') : `<b class="count">${i + 1} / ${W.length}</b>`}</div>
         <button class="round" id="nx" aria-label="Next word">${I.next}</button>`;
@@ -529,10 +578,11 @@
       $('#wc').textContent = 'Word by word'; $('#hint').textContent = '';
       info.innerHTML = '';
       const sum = document.createElement('div'); sum.className = 'summary';
-      sum.innerHTML = `<div class="strip">${W.map((w, j) => `<button class="mini"><canvas data-j="${j}"></canvas><div class="a">${esc(w[0])}</div><div class="g">${esc(cleanGloss(w[1]))}</div></button>`).join('')}</div>
-        <div class="full">${esc(v.t)}</div><div class="src">${esc(c.en)} ${s}:${a} · Saheeh International</div>`;
+      sum.innerHTML = `<div class="strip">${W.map((w, j) => `<button class="mini"><canvas data-j="${j}"></canvas><div class="a">${esc(w[0])}</div><div class="g" ${L === 'ar' ? 'dir="rtl"' : ''}>${esc(L === 'ar' ? (conceptsFor(w[3])[0] || '') : cleanGloss(w[1]))}</div></button>`).join('')}</div>
+        ${L !== 'ar' ? `<div class="full">${esc(v.t)}</div><div class="src">${esc(c.en)} ${s}:${a} · Saheeh International</div>` : ''}
+        ${L !== 'en' && A ? `<div class="full ar-prose" dir="rtl">${esc(A.v[a - 1].m)}</div><div class="src" dir="rtl">التفسير الميسر</div>` : ''}`;
       $('#stage').appendChild(sum);
-      sum.querySelectorAll('canvas').forEach((cn) => { const w = W[+cn.dataset.j], R = w[3] && ROOTS[w[3]]; Scenes.still(cn, { root: w[3], gloss: w[1], concepts: R ? R.c : [], arabic: w[0] }); });
+      sum.querySelectorAll('canvas').forEach((cn) => { const w = W[+cn.dataset.j], R = w[3] && ROOTS[w[3]]; Scenes.still(cn, { root: w[3], gloss: w[1], concepts: conceptsFor(w[3]), arabic: w[0] }); });
       sum.querySelectorAll('.mini').forEach((m, j) => m.onclick = () => selectWord(j));
       ctl.innerHTML = `<button class="round" id="rp" aria-label="Explore again">${I.replay}</button>${speakerBtn()}<button class="pill primary" id="nx">Next ayah ${I.next}</button>`;
       wireSpeaker();
@@ -571,6 +621,138 @@
     intro();
   }
 
+  /* ---------------- bottom tab bar ---------------- */
+  function navHTML(active) {
+    return `<nav class="tabbar"><button data-nav="#/" class="${active === 'q' ? 'on' : ''}">${I.book}<span>Quran</span></button><button data-nav="#/d" class="${active === 'd' ? 'on' : ''}">${I.beads}<span>Dhikr</span></button></nav>`;
+  }
+  function wireNav() { app.querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav)); }
+
+  /* ---------------- dhikr ---------------- */
+  function dhikrState() {
+    if (!S.dhikr) S.dhikr = { cur: {}, day: {}, total: 0, targets: {}, lastDay: today() };
+    const D = S.dhikr;
+    if (D.lastDay !== today()) { D.cur = {}; D.lastDay = today(); save(); } // a fresh start every day
+    return D;
+  }
+  const todayTotal = () => Object.values(dhikrState().day[today()] || {}).reduce((a, b) => a + b, 0);
+
+  function renderDhikrList() {
+    const D = dhikrState(), ar = LANG() === 'ar';
+    const ring = (p, inner) => `<span class="dk-ring" style="--p:${p}"><span>${inner}</span></span>`;
+    const card = (d) => {
+      const tgt = D.targets[d.id] || d.t, cur = D.cur[d.id] || 0, done = cur >= tgt;
+      return `<button class="dk" data-id="${d.id}">${ring(Math.min(1, cur / tgt), done ? I.check : cur)}
+        <span class="dk-mid"><span class="dk-ar">${esc(d.ar)}</span><span class="dk-en">${esc(ar ? d.arM : d.en)}</span></span><span class="dk-t">×${tgt}</span></button>`;
+    };
+    const set = Dhikr.SETS.afterprayer, setTotal = set.steps.reduce((a, x) => a + x[1], 0), setCur = D.cur.afterprayer || 0;
+    app.innerHTML = `<section class="view dhikr-view">
+      <div class="bar plain"><span style="width:40px"></span><span></span><button class="icon-btn" id="gear" aria-label="Settings">${I.gear}</button></div>
+      <div class="dk-head"><h1>Dhikr<span>ذِكْر</span></h1><p>Every remembrance is a step toward the light.</p>
+        <div class="stats"><span class="stat"><b>${todayTotal().toLocaleString()}</b> today</span><span class="stat"><b>${(D.total || 0).toLocaleString()}</b> all time</span></div></div>
+      <button class="dk-set" data-id="afterprayer">${ring(Math.min(1, setCur / setTotal), setCur >= setTotal ? I.check : setCur)}
+        <span class="dk-mid"><span class="label" style="color:var(--gold)">${ar ? set.titleAr : set.title}</span>
+        <span class="dk-steps">${set.steps.map(([id, n]) => `<span><b class="ar">${esc(Dhikr.byId(id).ar.split('،')[0])}</b> ×${n}</span>`).join('')}</span></span></button>
+      <div class="group-t">Remembrances</div>
+      <div class="dk-list">${Dhikr.LIST.map(card).join('')}</div>
+      <div class="note">Counts start fresh each day. Sources are shown when you complete a dhikr.</div>
+    </section>${navHTML('d')}`;
+    wireNav();
+    $('#gear').onclick = openSettings;
+    app.querySelectorAll('[data-id]').forEach((b) => b.onclick = () => go('#/d/' + b.dataset.id));
+  }
+
+  function renderJourney(id) {
+    const D = dhikrState(), set = Dhikr.SETS[id], single = Dhikr.byId(id);
+    if (!set && !single) { go('#/d'); return; }
+    const ar = LANG() === 'ar', both = LANG() === 'both';
+    const steps = set ? set.steps : [[id, D.targets[id] || single.t]];
+    const total = steps.reduce((a, x) => a + x[1], 0);
+    const virtue = set || single;
+    let count = D.cur[id] || 0, dismissed = count >= total;
+    app.innerHTML = `<section class="journey" id="jr"><canvas id="jc"></canvas>
+      <div class="jr-top">
+        <div class="bar"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button><div class="bar-title"><div class="label" style="color:#ffe9c4">${set ? (ar ? set.titleAr : set.title) : 'Dhikr'}</div></div>
+          ${set ? '<span style="width:40px"></span>' : `<button class="icon-btn" id="tg" aria-label="Change target">${I.target}</button>`}</div>
+        <div class="jr-ar" id="jar"></div><div class="jr-tr" id="jtr"></div><div class="jr-en" id="jen"></div>
+        <div class="jr-prog"><i id="jp"></i></div><div class="jr-count" id="jn"></div><div class="jr-sub" id="jsub"></div>
+      </div>
+      <div class="jr-done" id="jdone" hidden></div>
+      <div class="jr-bottom"><button class="round" id="undo" aria-label="Undo one">${I.minus}</button><span class="jr-hint" id="hint">Tap anywhere for each one</span>
+        <button class="round" id="snd" aria-label="Sound">${S.settings.dhikrSound ? I.sound : I.mute}</button><button class="round" id="rs" aria-label="Start again">${I.replay}</button></div>
+    </section>`;
+    const J = Dhikr.Journey($('#jc'));
+    function stepAt(c) {
+      let acc = 0;
+      for (let i = 0; i < steps.length; i++) { if (c < acc + steps[i][1] || i === steps.length - 1) return { i, d: Dhikr.byId(steps[i][0]), within: c - acc, len: steps[i][1] }; acc += steps[i][1]; }
+    }
+    let lastStep = -1;
+    function paint() {
+      const st = stepAt(Math.min(count, total - 1)), done = count >= total;
+      if (st.i !== lastStep) {
+        lastStep = st.i;
+        $('#jar').textContent = st.d.ar; $('#jtr').textContent = st.d.tr;
+        $('#jen').innerHTML = ar ? `<span dir="rtl">${esc(st.d.arM)}</span>` : both ? `${esc(st.d.en)}<span class="jr-enar" dir="rtl">${esc(st.d.arM)}</span>` : esc(st.d.en);
+        $('#jar').classList.toggle('long', st.d.ar.length > 40); $('#jr').classList.toggle('long', st.d.ar.length > 40);
+        ['#jar', '#jtr', '#jen'].forEach((k) => { const el = $(k); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
+      }
+      $('#jp').style.width = Math.min(100, count / total * 100) + '%';
+      $('#jn').textContent = count.toLocaleString();
+      $('#jsub').textContent = set ? (done ? `${total} of ${total}` : `${st.d.tr} · ${Math.min(st.within, st.len)} of ${st.len}`) : `of ${total}`;
+      J.set(count, count / total, done);
+      $('#hint').textContent = done ? 'You can keep going' : count === 0 ? 'Tap anywhere for each one' : `${(total - count).toLocaleString()} to go`;
+      const box = $('#jdone');
+      if (done && !dismissed) {
+        box.hidden = false;
+        box.innerHTML = `<div class="jd-card"><div class="label" style="color:var(--gold)">${ar ? 'وصلت' : 'You reached the garden'}</div>
+          <div class="jd-n">${total}</div><div class="jd-v" ${ar ? 'dir="rtl"' : ''}>${esc(ar ? virtue.va : virtue.v)}</div>${both ? `<div class="jd-v ar-prose" dir="rtl">${esc(virtue.va)}</div>` : ''}
+          <div class="jd-src">${esc(virtue.src)}</div>
+          <div class="jd-btns"><button class="pill" id="again">${I.replay}<span>Again</span></button><button class="pill primary" id="keep">Keep going</button></div></div>`;
+        $('#again').onclick = (e) => { e.stopPropagation(); reset(); };
+        $('#keep').onclick = (e) => { e.stopPropagation(); dismissed = true; box.hidden = true; };
+        $('#hint').textContent = '';
+      } else if (!done) { box.hidden = true; dismissed = false; }
+    }
+    let saveT = 0;
+    const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(save, 400); };
+    function credit(dId, n) {
+      const day = (D.day[today()] = D.day[today()] || {});
+      day[dId] = Math.max(0, (day[dId] || 0) + n); D.total = Math.max(0, (D.total || 0) + n);
+      if (n > 0) S.days[today()] = (S.days[today()] || 0) + 1;
+    }
+    function add() {
+      if (!$('#jdone').hidden) return;
+      const st = stepAt(Math.min(count, total - 1));
+      count++; D.cur[id] = count; credit(st.d.id, 1);
+      const boundary = count === total || (set && st.within + 1 === st.len);
+      if (S.settings.dhikrSound) Dhikr.tick(boundary);
+      paint(); saveSoon();
+    }
+    function undo() { if (count <= 0) return; count--; const st = stepAt(Math.min(count, total - 1)); D.cur[id] = count; credit(st.d.id, -1); paint(); saveSoon(); }
+    function reset() { count = 0; D.cur[id] = 0; dismissed = false; save(); J.jumpTo(0, 0); lastStep = -1; paint(); }
+    const jr = $('#jr');
+    jr.addEventListener('pointerdown', (e) => { if (e.target.closest('button') || e.target.closest('.jd-card')) return; e.preventDefault(); add(); });
+    $('#back').onclick = () => go('#/d');
+    $('#undo').onclick = undo;
+    $('#rs').onclick = () => { if (count === 0 || confirm('Start this dhikr again from zero?')) reset(); };
+    $('#snd').onclick = () => { S.settings.dhikrSound = !S.settings.dhikrSound; save(); $('#snd').innerHTML = S.settings.dhikrSound ? I.sound : I.mute; };
+    if (!set) $('#tg').onclick = () => {
+      sheetRoot.innerHTML = `<div class="sheet-bg" id="sbg"></div><div class="sheet"><div class="grab"></div><div class="sheet-head"><h3>How many?</h3><button class="icon-btn" id="sx" aria-label="Close">${I.close}</button></div>
+        <div class="target-grid">${[33, 99, 100, 300, 500, 1000].map((n) => `<button class="pill ${n === total ? 'primary' : ''}" data-n="${n}">${n}</button>`).join('')}</div>
+        <div class="set"><div class="k">Your own number</div><input id="tn" type="number" inputmode="numeric" min="1" max="100000" placeholder="${total}" class="num-in"></div>
+        <button class="pill primary" id="tok" style="width:100%;justify-content:center;margin-top:14px">Set</button></div>`;
+      const closeS = () => { sheetRoot.innerHTML = ''; };
+      const apply = (n) => { n = Math.max(1, Math.min(100000, Math.round(n))); D.targets[id] = n; save(); closeS(); route(); };
+      $('#sbg').onclick = closeS; $('#sx').onclick = closeS;
+      sheetRoot.querySelectorAll('[data-n]').forEach((b) => b.onclick = () => apply(+b.dataset.n));
+      $('#tok').onclick = () => { const v = +$('#tn').value; if (v > 0) apply(v); else closeS(); };
+    };
+    const onKey = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); add(); } };
+    addEventListener('keydown', onKey);
+    J.jumpTo(count, count / total);
+    paint();
+    cleanup = () => { J.stop(); removeEventListener('keydown', onKey); clearTimeout(saveT); save(); };
+  }
+
   /* ---------------- settings ---------------- */
   function openSettings() {
     const st = S.settings;
@@ -582,6 +764,7 @@
       <div class="set"><div><div class="k">Follow along</div><div class="d">Scroll to the ayah being recited</div></div><button class="toggle ${st.follow ? 'on' : ''}" data-k="follow" aria-label="Follow along"></button></div>
       <div class="set"><div><div class="k">Speak each word</div><div class="d">Plays the word when you open it</div></div><button class="toggle ${st.autoWord ? 'on' : ''}" data-k="autoWord" aria-label="Speak each word"></button></div>
       <div class="group-t">Reading</div>
+      <div class="set stack"><div><div class="k">Meaning language</div><div class="d">Translation, word meanings and roots</div></div><div class="seg" id="lg">${[['en', 'English'], ['ar', 'العربية'], ['both', 'Both']].map(([v, l]) => `<button data-v="${v}" class="${(st.lang || 'en') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="set"><div><div class="k">Transliteration</div><div class="d">Show how each word is pronounced</div></div><button class="toggle ${st.translit ? 'on' : ''}" data-k="translit" aria-label="Transliteration"></button></div>
       <div class="set"><div><div class="k">Arabic size</div></div><div class="seg" id="sz">${[[0.85, 'S'], [1, 'M'], [1.2, 'L'], [1.4, 'XL']].map(([v, l]) => `<button data-v="${v}" class="${+st.arsize === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="group-t">Offline</div>
@@ -590,12 +773,13 @@
         <div class="row-btns"><button class="pill" id="dlall">${I.down}<span>Save all 114 surahs</span></button><button class="pill" id="clr">${I.trash}<span>Remove all</span></button></div>
         <div class="bar-prog" id="allp" hidden><i></i></div></div>
       <div class="set"><div><div class="k">Reset progress</div><div class="d">Clears streak, words explored and last position. Keeps bookmarks and downloads.</div></div><button class="pill" id="rst">Reset</button></div>
-      <div class="note">Private: no account and no tracking. Everything stays on this phone.<br>Text and word meanings: Quran.com (Saheeh International). Roots: Quranic Arabic Corpus. Recitations: QuranicAudio.</div></div>`;
-    const r0 = st.reciter;
-    const close = () => { DL.listeners.delete(paint); sheetRoot.innerHTML = ''; const h = location.hash.replace(/^#\/?/, ''); if (!h) renderHome(); else if (h.startsWith('s/') && st.reciter !== r0) route(); };
+      <div class="note">Private: no account and no tracking. Everything stays on this phone.<br>Text, word meanings and Tafsir al-Muyassar: Quran.com. Arabic word meanings: al-Siraj fi Bayan Gharib al-Quran and Kalimat al-Quran via <a href="https://quranpedia.net" style="color:var(--glow)">Quranpedia.net</a> (2026-11-28). Roots: Quranic Arabic Corpus. Recitations: QuranicAudio. Root meanings are short AI-written study notes.</div></div>`;
+    const r0 = st.reciter, l0 = st.lang;
+    const close = () => { DL.listeners.delete(paint); sheetRoot.innerHTML = ''; const h = location.hash.replace(/^#\/?/, ''); if (!h) renderHome(); else if ((h.startsWith('s/') && st.reciter !== r0) || (st.lang !== l0 && !h.startsWith('d/'))) route(); };
     $('#sbg').onclick = close; $('#sx').onclick = close;
     $('#rec').onchange = (e) => { st.reciter = +e.target.value; save(); if (P.mode) stop(); P.loadedKey = null; paint(); };
     sheetRoot.querySelectorAll('.toggle').forEach((b) => b.onclick = () => { st[b.dataset.k] = !st[b.dataset.k]; b.classList.toggle('on', st[b.dataset.k]); save(); });
+    $('#lg').querySelectorAll('button').forEach((b) => b.onclick = () => { st.lang = b.dataset.v; save(); if (needAr()) loadRootsAr(); $('#lg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
     $('#sz').querySelectorAll('button').forEach((b) => b.onclick = () => { st.arsize = +b.dataset.v; save(); applySettings(); $('#sz').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
     $('#rst').onclick = () => { if (confirm('Reset your progress?')) { S.days = {}; S.seen = {}; S.words = 0; S.last = null; save(); toast('Progress reset'); } };
     $('#dlall').onclick = () => {
@@ -617,20 +801,23 @@
       $('#dlall').innerHTML = busy ? `${I.close}<span>Stop saving</span>` : `${I.down}<span>${mine.length ? 'Save the rest' : 'Save all 114 surahs'}</span>`;
       const bar = $('#allp'); bar.hidden = !busy;
       if (busy) { const done = mine.length, cur = DL.cur ? (DL.progress[dlKey(DL.cur.r, DL.cur.s)] || 0) : 0; $('#allp i').style.width = ((done + cur) / 114 * 100) + '%'; }
-      $('#txt').textContent = S.textSaved ? 'All 114 surahs are saved and work offline' : 'Saving in the background…';
-      $('#txtb').innerHTML = S.textSaved ? I.check : '';
+      $('#txt').textContent = S.textSaved && S.arSaved ? 'All 114 surahs, English and Arabic, work offline' : 'Saving in the background…';
+      $('#txtb').innerHTML = S.textSaved && S.arSaved ? I.check : '';
     }
     DL.listeners.add(paint); paint();
   }
 
   /* ---------------- keep all text offline automatically ---------------- */
   async function saveAllText() {
-    if (S.textSaved || !navigator.onLine) return;
+    if ((S.textSaved && S.arSaved) || !navigator.onLine) return;
     persist();
-    let fail = 0, n = 1;
-    const worker = async () => { while (n <= 114) { const k = n++; try { const r = await fetch(`data/s/${k}.json`); if (!r.ok) fail++; } catch (e) { fail++; } } };
+    const urls = [];
+    if (!S.textSaved) for (let k = 1; k <= 114; k++) urls.push(`data/s/${k}.json`);
+    if (!S.arSaved) { urls.push('data/roots_ar.json'); for (let k = 1; k <= 114; k++) urls.push(`data/ar/${k}.json`); }
+    let fail = 0, i = 0;
+    const worker = async () => { while (i < urls.length) { const u = urls[i++]; try { const r = await fetch(u); if (!r.ok) fail++; } catch (e) { fail++; } } };
     await Promise.all([worker(), worker(), worker(), worker()]);
-    if (!fail) { S.textSaved = true; save(); emitDL(); }
+    if (!fail) { S.textSaved = true; S.arSaved = true; save(); emitDL(); }
   }
 
   /* ---------------- updates ---------------- */
@@ -649,6 +836,7 @@
     try { [INDEX, ROOTS] = await Promise.all([getJSON('data/index.json'), getJSON('data/roots.json')]); }
     catch (e) { app.innerHTML = '<section class="view"><div class="empty">Couldn\'t load. Check your connection and reopen.</div></section>'; return; }
     getJSON('data/t/sizes.json').then((x) => { SIZES = x; emitDL(); }).catch(() => {});
+    if (needAr()) await loadRootsAr();
     route();
     setTimeout(() => { saveAllText(); verifyDownloads(); }, 2500);
   })();

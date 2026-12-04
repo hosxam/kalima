@@ -39,9 +39,10 @@
 
   function label(ctx, x, y, text, align, alpha) {
     if (!text) return;
-    ctx.save(); ctx.font = MONO; ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle';
+    ctx.save(); ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle';
     ctx.fillStyle = `rgba(200,215,255,${0.85 * alpha})`;
-    ctx.fillText(String(text).toUpperCase().split('').join(' '), x, y);
+    if (/[\u0600-\u06FF]/.test(text)) { ctx.font = '600 14px -apple-system, "SF Arabic", "Geeza Pro", sans-serif'; ctx.fillText(String(text), x, y); }
+    else { ctx.font = MONO; ctx.fillText(String(text).toUpperCase().split('').join('\u2009'), x, y); }
     ctx.restore();
   }
   function leader(ctx, x1, y, x2, alpha) {
