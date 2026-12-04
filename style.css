@@ -8,7 +8,7 @@
 
 :root{
   --bg:#0D1430; --bg-deep:#090E24; --surface:#151E44; --surface-2:#1C2651; --line:rgba(241,234,219,.09); --line-2:rgba(241,234,219,.16);
-  --ink:#F1EADB; --ink-2:#AFA899; --ink-3:#7A7668; --gold:#D8B36A; --gold-2:#EBCB8D; --gold-ink:#1A1A2E; --tile:#5DB2AC;
+  --ink:#F1EADB; --ink-2:#AFA899; --ink-3:#948F80; --gold:#D8B36A; --gold-2:#EBCB8D; --gold-ink:#1A1A2E; --tile:#5DB2AC;
   --ar:"Amiri Quran","Geeza Pro",serif;
   --serif:"Newsreader","Iowan Old Style",Georgia,serif;
   --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
@@ -635,3 +635,24 @@ html[dir=rtl] #sc.in-l{animation-name:pg-r}
 .pr-card.alerts .mid .pill{margin-inline-end:8px}
 .rt-letters{line-height:1.5;padding:6px 0 0;margin-bottom:14px}
 .jr-tr:empty{display:none}
+
+/* ---------- home: the day at a glance ---------- */
+.tagline{display:flex;flex-wrap:wrap;gap:2px 12px}
+.tagline .today-date{color:var(--ink)}
+.tagline .stats{color:var(--ink-3)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 2px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:11px 12px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:start;overflow:hidden;min-width:0;transition:transform var(--t-press) var(--ease),background-color .2s}
+.tile:active{transform:scale(.97);background:var(--surface-2)}
+.tile .tl{font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+.tile .tv{font-family:var(--serif);font-size:19px;font-weight:500;line-height:1.25;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tile .ts{font-size:12.5px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tile.ok .ts{color:var(--tile)}
+.tile .tbar{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(241,234,219,.06)}
+.tile .tbar::after{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:calc(var(--p,0) * 100%);background:var(--gold)}
+html[dir=rtl] .tile .tv{font-weight:600}
+.row .juz-name{font-size:19px;color:var(--ink-2);white-space:nowrap}
+.tabs .tab{min-width:0}
+.dk-steps{row-gap:6px}
+.dk-steps b{line-height:1.75}
+.kh-opts .set-row .sv{white-space:normal;line-height:1.35}
+.pr-name .ar{line-height:1}

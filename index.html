@@ -13,22 +13,18 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/icon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="preload" href="fonts/amiri-quran.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/newsreader-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{var k=JSON.parse(localStorage.getItem("kalima.v1")||"{}").settings||{},u=k.ui||(/^ar\b/i.test(navigator.language||"")?"ar":"en");if(u==="ar"){document.documentElement.lang="ar";document.documentElement.dir="rtl"}}catch(e){}</script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.min.css">
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <main id="app"></main>
 <div id="sheet-root"></div>
 <audio id="player" preload="none"></audio>
-<script src="adhan.js"></script>
-<script src="prayer.js"></script>
-<script src="scenes.js"></script>
-<script src="dhikr.js"></script>
-<script src="journey.js"></script>
-<script src="i18n.js"></script>
-<script src="app.js"></script>
+<script src="kalima.min.js"></script>
 </body>
 </html>

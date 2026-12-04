@@ -40,7 +40,7 @@
     // home
     'Open any ayah and tap a word to see what it means.': 'افتح أي آية واضغط على كلمة لترى معناها.',
     'Continue reading': 'تابع القراءة', 'Surah name, number, or 2:255': 'اسم السورة أو رقمها، أو 2:255',
-    'Surahs': 'السور', 'Bookmarks': 'العلامات', 'Saved': 'المحفوظة', 'No bookmarks yet.': 'لا توجد علامات بعد.',
+    'Surahs': 'السور', 'Juz': 'الأجزاء', 'Bookmarks': 'العلامات', 'Saved': 'المحفوظة', 'No bookmarks yet.': 'لا توجد علامات بعد.',
     'Tap the bookmark on any ayah to keep it here.': 'اضغط على علامة الحفظ في أي آية لتظهر هنا.',
     'Waiting to save…': 'بانتظار الحفظ…', 'No surah matches that.': 'لا توجد سورة بهذا الاسم.', 'Saved offline': 'محفوظة دون اتصال',
     'Install Kalima': 'ثبّت تطبيق كلمة', 'Install': 'تثبيت', 'Not now': 'ليس الآن',

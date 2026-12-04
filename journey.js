@@ -13,12 +13,15 @@
 
   /* ---------- textures (made once, shared) ---------- */
   let TEX = null;
+  // the lava pattern is costly to compute, so it ships as an image; it is computed only if that image is missing
+  const LAVA = new Image(); LAVA.decoding = 'async'; LAVA.src = 'img/lava.webp';
   function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
   function buildTextures() {
     if (TEX) return TEX;
     TEX = {};
     // lava: basalt plates split by glowing cracks of varying width, with a few molten pools (seamless)
-    {
+    if (LAVA.complete && LAVA.naturalWidth) TEX.lava = LAVA;
+    else {
       const N = 256, [c, g] = mk(N, N), img = g.createImageData(N, N), d = img.data, R = rng(7);
       const pts = []; for (let i = 0; i < 34; i++) pts.push([R() * N, R() * N, R() < 0.12 ? 1 : 0]);
       const wob = (x, y) => Math.sin(x * 0.11 + Math.sin(y * 0.07) * 2) * 0.5 + Math.sin(y * 0.13 + x * 0.05) * 0.5;
@@ -142,7 +145,8 @@
   function Journey(canvas, opts) {
     const T = buildTextures();
     const ctx = canvas.getContext('2d', { alpha: false });
-    const Q = 0.72; // render scale: the 3D view is soft by nature, text stays crisp in the DOM
+    // render scale: the 3D view is soft by nature (text stays crisp in the DOM); it adapts to the phone's speed
+    let Q = 0.6; const QMIN = 0.34, QMAX = 0.72; let workAvg = 8, workN = 0;
     let W = 0, Hh = 0, F = 0;
     const lavaP = ctx.createPattern(T.lava, 'repeat'), grassP = ctx.createPattern(T.grass, 'repeat');
     const SP = 1.55, STONE_Y = 0.22, TEXS = 70; // world units between stones, stone height, texels per unit
@@ -181,13 +185,15 @@
     function ground(pattern, cam, maxDz, wobble, t) {
       ctx.fillStyle = pattern;
       const m = new DOMMatrix();
-      for (let y = Math.ceil(cam.hor) + 1; y < Hh; y += 1) {
+      const near = cam.hor + (Hh - cam.hor) * 0.3; // close to the camera the ground changes slowly: draw two rows at a time
+      for (let y = Math.ceil(cam.hor) + 1, step = 1; y < Hh; y += step) {
+        step = y > near ? 2 : 1;
         const dz = (cam.y) * F / (y - cam.hor); if (dz > maxDz) continue;
         const a = F / (dz * TEXS);
         m.a = a; m.d = 1; m.b = m.c = 0;
         m.e = W / 2 - cam.x * F / dz + (wobble ? Math.sin(y * 0.09 + t * 2.2) * wobble * (y - cam.hor) / Hh : 0);
         m.f = y - (cam.z + dz) * TEXS;
-        pattern.setTransform(m); ctx.fillRect(0, y, W, 1);
+        pattern.setTransform(m); ctx.fillRect(0, y, W, step);
       }
     }
     function drawLava(t, cam) {
@@ -422,7 +428,7 @@
       if (!live) return;
       raf = requestAnimationFrame(frame);
       if (document.hidden) return;
-                  last = now;
+      last = now; const w0 = performance.now();
       const t = now / 1000, dt = Math.min(0.05, prevT ? t - prevT : 0.016); prevT = t;
 
       // jump arc
@@ -455,6 +461,12 @@
       }
       // gentle vignette for legible text
       let g = ctx.createLinearGradient(0, 0, 0, Hh * 0.45); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh * 0.45);
+      // keep it smooth: drop resolution when frames take too long, raise it again when there is room
+      const work = performance.now() - w0; workAvg = workAvg * 0.9 + work * 0.1;
+      if (++workN > 10) {
+        if (workAvg > 11 && Q > QMIN) { Q = Math.max(QMIN, Q - (workAvg > 22 ? 0.12 : 0.06)); size(); workN = 0; }
+        else if (workAvg < 4.5 && Q < QMAX) { Q = Math.min(QMAX, Q + 0.04); size(); workN = 0; }
+      }
     }
     raf = requestAnimationFrame(frame);
 
@@ -473,5 +485,6 @@
     };
   }
 
+  Journey.texture = (k) => buildTextures()[k];
   window.Journey = Journey;
 })();

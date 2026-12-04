@@ -36,7 +36,7 @@
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
   };
 
-  const MARK = `<svg class="mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="mk-light" cx="50%" cy="62%" r="60%"><stop offset="0" stop-color="#FFF7E4"/><stop offset=".55" stop-color="#F3D9A0"/><stop offset="1" stop-color="#D8B36A"/></radialGradient><filter id="mk-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs><path d="M42.6 66.5 V50.5 C42.6 41.5 46.6 35.5 50 30.5 C53.4 35.5 57.4 41.5 57.4 50.5 V66.5 Z" fill="#F3D9A0" opacity=".55" filter="url(#mk-soft)"/><polygon points="50.00,10.00 61.72,21.72 78.28,21.72 78.28,38.28 90.00,50.00 78.28,61.72 78.28,78.28 61.72,78.28 50.00,90.00 38.28,78.28 21.72,78.28 21.72,61.72 10.00,50.00 21.72,38.28 21.72,21.72 38.28,21.72" fill="none" stroke="#D8B36A" stroke-width="2.6" stroke-linejoin="round"/><polygon points="50.00,15.50 60.10,25.60 74.40,25.60 74.40,39.90 84.50,50.00 74.40,60.10 74.40,74.40 60.10,74.40 50.00,84.50 39.90,74.40 25.60,74.40 25.60,60.10 15.50,50.00 25.60,39.90 25.60,25.60 39.90,25.60" fill="none" stroke="#A88748" stroke-width="1" stroke-linejoin="round" opacity=".8"/><path d="M42.6 66.5 V50.5 C42.6 41.5 46.6 35.5 50 30.5 C53.4 35.5 57.4 41.5 57.4 50.5 V66.5 Z" fill="url(#mk-light)"/></svg>`;
+  const MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="mark" aria-hidden="true"> <defs> <radialGradient id="mk-bg" cx="50%" cy="42%" r="72%"><stop offset="0" stop-color="#22327A"/><stop offset=".55" stop-color="#121C49"/><stop offset="1" stop-color="#080D26"/></radialGradient> <radialGradient id="mk-field" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#1D2B69"/><stop offset="1" stop-color="#15204F"/></radialGradient> <linearGradient id="mk-gold" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="90" y2="90"><stop offset="0" stop-color="#FBE7B2"/><stop offset=".45" stop-color="#E2B866"/><stop offset=".7" stop-color="#C08B3E"/><stop offset="1" stop-color="#F0D08A"/></linearGradient> <radialGradient id="mk-light" cx="50%" cy="68%" r="70%"><stop offset="0" stop-color="#FFFDF3"/><stop offset=".35" stop-color="#FFEFC4"/><stop offset=".8" stop-color="#F2C875"/><stop offset="1" stop-color="#D9A24E"/></radialGradient> <radialGradient id="mk-spill" cx="50%" cy="0%" r="100%"><stop offset="0" stop-color="#FFE7AE" stop-opacity=".75"/><stop offset="1" stop-color="#FFE7AE" stop-opacity="0"/></radialGradient> <filter id="mk-bloom" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4.5"/></filter> <filter id="mk-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".9"/></filter> <filter id="mk-shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.1" stdDeviation="1.2" flood-color="#000" flood-opacity=".45"/></filter> <radialGradient id="mk-vig" cx="50%" cy="50%" r="50%"><stop offset=".6" stop-color="#F3D9A0" stop-opacity="0"/><stop offset=".92" stop-color="#F3D9A0" stop-opacity=".05"/><stop offset="1" stop-color="#F3D9A0" stop-opacity="0"/></radialGradient> </defs> <g transform="translate(50 50) scale(1.0) translate(-50 -50)"> <path d="M23,23 H77 V77 H23 Z" fill="url(#mk-field)"/><path d="M50,11.82 L88.18,50 L50,88.18 L11.82,50 Z" fill="url(#mk-field)"/> <path d="M42.6 66 V49.6 C42.6 41.4 46.4 36 50 31.2 C53.6 36 57.4 41.4 57.4 49.6 V66 Z" fill="#FFE2A0" opacity=".55" filter="url(#mk-bloom)"/> <ellipse cx="50" cy="67.6" rx="14" ry="3.4" fill="url(#mk-spill)" filter="url(#mk-soft)"/> <g filter="url(#mk-shadow)"><path d="M65.709,23.000 L77.000,23.000 L77.000,56.658" fill="none" stroke="#24170a" stroke-width="4.9" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M65.709,23.000 L77.000,23.000 L77.000,56.658" fill="none" stroke="url(#mk-gold)" stroke-width="3.6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M65.709,23.000 L77.000,23.000 L77.000,56.658" fill="none" stroke="#fff6dc" stroke-width=".45" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M77.000,65.709 L77.000,77.000 L43.342,77.000" fill="none" stroke="#24170a" stroke-width="4.9" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M77.000,65.709 L77.000,77.000 L43.342,77.000" fill="none" stroke="url(#mk-gold)" stroke-width="3.6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M77.000,65.709 L77.000,77.000 L43.342,77.000" fill="none" stroke="#fff6dc" stroke-width=".45" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M34.291,77.000 L23.000,77.000 L23.000,43.342" fill="none" stroke="#24170a" stroke-width="4.9" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M34.291,77.000 L23.000,77.000 L23.000,43.342" fill="none" stroke="url(#mk-gold)" stroke-width="3.6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M34.291,77.000 L23.000,77.000 L23.000,43.342" fill="none" stroke="#fff6dc" stroke-width=".45" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M23.000,34.291 L23.000,23.000 L56.658,23.000" fill="none" stroke="#24170a" stroke-width="4.9" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M23.000,34.291 L23.000,23.000 L56.658,23.000" fill="none" stroke="url(#mk-gold)" stroke-width="3.6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M23.000,34.291 L23.000,23.000 L56.658,23.000" fill="none" stroke="#fff6dc" stroke-width=".45" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M42.016,19.800 L50.000,11.816 L73.800,35.616" fill="none" stroke="#24170a" stroke-width="4.9" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M42.016,19.800 L50.000,11.816 L73.800,35.616" fill="none" stroke="url(#mk-gold)" stroke-width="3.6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M42.016,19.800 L50.000,11.816 L73.800,35.616" fill="none" stroke="#fff6dc" stroke-width=".45" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M80.200,42.016 L88.184,50.000 L64.384,73.800" fill="none" stroke="#24170a" stroke-width="4.9" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M80.200,42.016 L88.184,50.000 L64.384,73.800" fill="none" stroke="url(#mk-gold)" stroke-width="3.6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M80.200,42.016 L88.184,50.000 L64.384,73.800" fill="none" stroke="#fff6dc" stroke-width=".45" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M57.984,80.200 L50.000,88.184 L26.200,64.384" fill="none" stroke="#24170a" stroke-width="4.9" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M57.984,80.200 L50.000,88.184 L26.200,64.384" fill="none" stroke="url(#mk-gold)" stroke-width="3.6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M57.984,80.200 L50.000,88.184 L26.200,64.384" fill="none" stroke="#fff6dc" stroke-width=".45" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M19.800,57.984 L11.816,50.000 L35.616,26.200" fill="none" stroke="#24170a" stroke-width="4.9" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M19.800,57.984 L11.816,50.000 L35.616,26.200" fill="none" stroke="url(#mk-gold)" stroke-width="3.6" stroke-linejoin="miter" stroke-miterlimit="4"/><path d="M19.800,57.984 L11.816,50.000 L35.616,26.200" fill="none" stroke="#fff6dc" stroke-width=".45" stroke-opacity=".6" stroke-linejoin="miter" stroke-miterlimit="4"/></g> <path d="M40.4 66.8 V49.4 C40.4 40.2 45 34 50 28.4 C55 34 59.6 40.2 59.6 49.4 V66.8" fill="none" stroke="url(#mk-gold)" stroke-width=".9" stroke-linecap="round"/> <path d="M42.6 66 V49.6 C42.6 41.4 46.4 36 50 31.2 C53.6 36 57.4 41.4 57.4 49.6 V66 Z" fill="url(#mk-light)"/> <path d="M44.2 66 V50 C44.2 43 47 38.5 50 34.4" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".5" stroke-linecap="round"/> <path d="M38 67.2 H62" stroke="url(#mk-gold)" stroke-width=".7" stroke-linecap="round" opacity=".9"/> </g></svg>`;
 
   /* ---------------- storage ---------------- */
   const KEY = 'kalima.v1';
@@ -81,7 +81,7 @@
   const mb = (b) => { const ar = I18N.lang === 'ar'; return b >= 1e9 ? (b / 1e9).toFixed(2) + (ar ? ' غيغابايت' : ' GB') : b >= 1e6 ? Math.round(b / 1e6) + (ar ? ' ميغابايت' : ' MB') : Math.max(1, Math.round(b / 1e3)) + (ar ? ' كيلوبايت' : ' KB'); };
 
   /* ---------------- data ---------------- */
-  let INDEX = [], ROOTS = {}, SIZES = {};
+  let INDEX = [], ROOTS = null, SIZES = {};
   const cache = {}, tcache = {};
   async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }
   async function surah(n) { if (!cache[n]) cache[n] = getJSON(`data/s/${n}.json`).catch((e) => { delete cache[n]; throw e; }); return cache[n]; }
@@ -90,11 +90,14 @@
   const sn = (n) => isAr() ? meta(n).ar : meta(n).en; // surah name in the app language
   const acache = {}; let ROOTS_AR = null;
   async function arData(n) { if (!acache[n]) acache[n] = getJSON(`data/ar/${n}.json`).catch((e) => { delete acache[n]; throw e; }); return acache[n]; }
+  let rootsP = null; // word roots load the first time a word is opened, not at start
+  const loadRoots = () => rootsP || (rootsP = getJSON('data/roots.json').then((r) => (ROOTS = r)).catch((e) => { rootsP = null; throw e; }));
   async function loadRootsAr() { if (!ROOTS_AR) { try { ROOTS_AR = await getJSON('data/roots_ar.json'); } catch (e) { ROOTS_AR = null; } } return ROOTS_AR; }
   const tjcache = {};
   async function tjData(n) { if (!tjcache[n]) tjcache[n] = getJSON(`data/tj/${n}.json`).catch((e) => { delete tjcache[n]; throw e; }); return tjcache[n]; }
   let RIDX = null, PAGES = null, ADHKAR = null;
-  const rootIndex = async () => RIDX || (RIDX = await getJSON('data/roots_idx.json'));
+  RIDX = {}; // the index of where each root appears, split by first letter
+  const rootIndex = async (root) => { const k = root.codePointAt(0); if (!RIDX[k]) RIDX[k] = getJSON(`data/ri/${k}.json`).catch((e) => { delete RIDX[k]; throw e; }); return RIDX[k]; };
   const pageMap = async () => PAGES || (PAGES = await getJSON('data/pages.json'));
   const adhkarData = async () => ADHKAR || (ADHKAR = await getJSON('data/adhkar.json'));
   const LANG = () => S.settings.lang || 'en';
@@ -133,7 +136,7 @@
   function installCard() {
     if (standalone() || S.installHidden) return '';
     const x = `<button class="icon-btn inst-x" id="instx" aria-label="Close">${I.close}</button>`;
-    if (isIOS) return `<div class="install">${x}<p>${isAr() ? 'للتثبيت: اضغط <b>مشاركة</b> في Safari ثم <b>إضافة إلى الشاشة الرئيسية</b>. افتح كلمة من الشاشة الرئيسية واحفظ السور هناك، لأن Safari والتطبيق لا يتشاركان التخزين.' : 'To install: tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>. Open Kalima from your Home Screen and save surahs there; Safari and the Home Screen app keep separate storage.'}</p></div>`;
+    if (isIOS) return `<div class="install">${x}<p>${isAr() ? 'للتثبيت: اضغط <b>مشاركة</b> في Safari ثم <b>إضافة إلى الشاشة الرئيسية</b>، واحفظ السور من التطبيق المثبّت.' : 'To install: tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>. Save surahs from the installed app.'}</p></div>`;
     if (installEvt) return `<div class="install">${x}<p>${isAr() ? 'ثبّت كلمة على هاتفك ليُفتح كتطبيق ويعمل دون إنترنت.' : 'Install Kalima on your phone so it opens like an app and works without internet.'}</p><button class="pill primary" id="inst">${I.down}<span>Install</span></button></div>`;
     if (isAndroid) return `<div class="install">${x}<p>${isAr() ? 'للتثبيت: افتح قائمة المتصفح <b>⋮</b> ثم اضغط <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>.' : 'To install: open the browser menu <b>⋮</b> and tap <b>Install app</b> or <b>Add to Home screen</b>.'}</p></div>`;
     return '';
@@ -434,6 +437,31 @@
 
   /* ---------------- home ---------------- */
   let homeTab = 'surahs', homeQuery = '';
+  const JUZ_AR = ['الٓمٓ', 'سَيَقُولُ', 'تِلْكَ ٱلرُّسُلُ', 'لَن تَنَالُوا', 'وَٱلْمُحْصَنَٰتُ', 'لَا يُحِبُّ ٱللَّهُ', 'وَإِذَا سَمِعُوا', 'وَلَوْ أَنَّنَا', 'قَالَ ٱلْمَلَأُ', 'وَٱعْلَمُوٓا', 'يَعْتَذِرُونَ', 'وَمَا مِن دَآبَّةٍ', 'وَمَآ أُبَرِّئُ', 'رُبَمَا', 'سُبْحَٰنَ ٱلَّذِىٓ', 'قَالَ أَلَمْ', 'ٱقْتَرَبَ لِلنَّاسِ', 'قَدْ أَفْلَحَ', 'وَقَالَ ٱلَّذِينَ', 'أَمَّنْ خَلَقَ', 'ٱتْلُ مَآ أُوحِىَ', 'وَمَن يَقْنُتْ', 'وَمَا لِىَ', 'فَمَنْ أَظْلَمُ', 'إِلَيْهِ يُرَدُّ', 'حمٓ', 'قَالَ فَمَا خَطْبُكُمْ', 'قَدْ سَمِعَ ٱللَّهُ', 'تَبَٰرَكَ', 'عَمَّ'];
+  function dateLine() {
+    const d = new Date(), wd = d.toLocaleDateString(LOC(), { weekday: 'long' });
+    return `${wd}${COMMA()}${isAr() ? Prayer.hijriAr(d) : Prayer.hijri(d).replace(/ AH$/, '')}`;
+  }
+  function homeStats() {
+    const st = streak(), w = S.words;
+    if (!w && !st) return '';
+    return homeLine();
+  }
+  // the day at a glance: next prayer, the adhkar due now, today's khatm portion
+  function todayTiles() {
+    const PR = S.prayer, now = new Date();
+    let pr;
+    if (PR && PR.loc) { try { const nx = Prayer.next(PR.loc, PR, now); pr = `<button class="tile" data-go="#/p"><span class="tl">${isAr() ? 'الصلاة القادمة' : 'Next prayer'}</span><span class="tv">${esc(prName(nx.key))}</span><span class="ts">${esc(fmtTime(nx.at, cityTZ(PR.loc)))}</span></button>`; } catch (e) {} }
+    if (!pr) pr = `<button class="tile" data-go="#/p"><span class="tl">${isAr() ? 'الصلاة' : 'Prayer'}</span><span class="tv">${isAr() ? 'المواقيت' : 'Times'}</span><span class="ts">${isAr() ? 'حدّد موقعك' : 'Set location'}</span></button>`;
+    const kind = adhkarNow(), st = adhkarState(), total = kind === 'morning' ? 26 : 24, done = Object.keys(st[kind]).length;
+    const ad = `<button class="tile ${done >= total ? 'ok' : ''}" data-go="#/d/${kind}"><span class="tl">${isAr() ? 'الآن' : 'Now'}</span><span class="tv">${kind === 'morning' ? (isAr() ? 'الصباح' : 'Morning') : (isAr() ? 'المساء' : 'Evening')}</span><span class="ts">${done >= total ? (isAr() ? 'تمت الأذكار' : 'Adhkar done') : done ? (isAr() ? `${done} من ${total}` : `${done} of ${total}`) : (isAr() ? 'الأذكار' : 'adhkar')}</span></button>`;
+    const K = S.khatm;
+    let kh;
+    if (K) { const i = Math.min(dayIndex(K.start), K.days - 1), [pa, pb] = portion(K, i), td = (K.done || []).includes(i), pct = Math.round(khatmDone(K) / 604 * 100);
+      kh = `<button class="tile ${td ? 'ok' : ''}" data-go="#/k" style="--p:${pct / 100}"><span class="tl">${isAr() ? `الختمة \u2066${pct}%\u2069` : `Khatm ${pct}%`}</span><span class="tv">${isAr() ? `اليوم ${i + 1}` : `Day ${i + 1}`}</span><span class="ts">${td ? (isAr() ? 'تم ورد اليوم' : 'Read today') : (isAr() ? `ص \u2066${pa}–${pb}\u2069` : `Pages ${pa}–${pb}`)}</span><i class="tbar"></i></button>`; }
+    else kh = `<button class="tile" data-go="#/k"><span class="tl">${isAr() ? 'الختمة' : 'Khatm'}</span><span class="tv">${isAr() ? 'خطّة' : 'Plan'}</span><span class="ts">${isAr() ? 'اختم القرآن' : 'Finish the Quran'}</span></button>`;
+    return `<div class="tiles">${pr}${ad}${kh}</div>`;
+  }
   function homeLine() {
     const st = streak(), w = S.words;
     if (!w && !st) return 'Open any ayah and tap a word to see what it means.';
@@ -450,10 +478,10 @@
     const install = installCard();
     app.innerHTML = `<section class="view">
       <header class="masthead"><div class="id">${MARK}${mast('Kalima', 'كلمة')}</div><button class="icon-btn" id="gear" aria-label="Settings">${I.gear}</button></header>
-      <p class="tagline">${homeLine()}</p>
-      ${cont}${khatmCard()}${install}
+      <p class="tagline"><span class="today-date">${esc(dateLine())}</span>${homeStats() ? `<span class="stats">${esc(homeStats())}</span>` : ''}</p>
+      ${cont}${todayTiles()}${install}
       <label class="search">${I.search}<input id="q" type="search" placeholder="Surah name, number, or 2:255" value="${esc(homeQuery)}" autocomplete="off" enterkeyhint="go"></label>
-      <div class="tabs"><button class="tab ${homeTab === 'surahs' ? 'on' : ''}" data-t="surahs">Surahs</button><button class="tab ${homeTab === 'marks' ? 'on' : ''}" data-t="marks">Bookmarks</button><button class="tab ${homeTab === 'saved' ? 'on' : ''}" data-t="saved">Saved</button></div>
+      <div class="tabs"><button class="tab ${homeTab === 'surahs' ? 'on' : ''}" data-t="surahs">Surahs</button><button class="tab ${homeTab === 'juz' ? 'on' : ''}" data-t="juz">Juz</button><button class="tab ${homeTab === 'marks' ? 'on' : ''}" data-t="marks">Bookmarks</button><button class="tab ${homeTab === 'saved' ? 'on' : ''}" data-t="saved">Saved</button></div>
       <div class="list" id="list"></div></section>${navHTML('q')}`;
     wireNav();
     if (last && meta(last.s)) {
@@ -461,7 +489,7 @@
       surah(last.s).then((d) => { const v = d.v[last.a - 1]; const el = $('#cont-ar'); if (v && el) el.textContent = v.w.map((w) => w[0]).join(' '); }).catch(() => {});
     }
     $('#gear').onclick = () => openSettings();
-    const kc = $('#khatm'); if (kc) kc.onclick = () => go('#/k');
+    app.querySelectorAll('.tiles [data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
     const ib = $('#inst'); if (ib) ib.onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; renderHome(); };
     const ix = $('#instx'); if (ix) ix.onclick = () => { S.installHidden = true; save(); renderHome(); };
     document.querySelectorAll('.tab').forEach((b) => b.onclick = () => { homeTab = b.dataset.t; renderHome(); });
@@ -478,7 +506,11 @@
     if (m && meta(+m[1]) && +m[2] >= 1 && +m[2] <= meta(+m[1]).c) html += row(meta(+m[1]), `Go to ${m[1]}:${m[2]}`, `#/a/${m[1]}/${m[2]}`);
     const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, ''), nq = norm(q);
     const match = (c) => !q || String(c.n) === q || norm(c.en).includes(nq) || c.tr.toLowerCase().includes(q) || c.ar.includes(homeQuery.trim());
-    if (homeTab === 'marks' && !m) {
+    if (homeTab === 'juz' && !m) {
+      if (!PAGES) { pageMap().then(fillList).catch(() => { list.innerHTML = '<div class="empty">Needs internet the first time.</div>'; }); return; }
+      PAGES.j.forEach(([s, a], i) => { const j = i + 1; if (q && String(j) !== q.replace(/\D/g, '')) return;
+        html += `<button class="row" data-h="#/s/${s}/${a}"><span class="num">${j}</span><span class="mid"><div class="en" data-nt>${isAr() ? `الجزء ${j}` : `Juz ${j}`}</div><div class="sub">${esc(sn(s))} ${s}:${a}</div></span><span class="ar juz-name">${JUZ_AR[i]}</span></button>`; });
+    } else if (homeTab === 'marks' && !m) {
       if (!S.bookmarks.length) html = '<div class="empty">No bookmarks yet.<br>Tap the bookmark on any ayah to keep it here.</div>';
       else S.bookmarks.forEach((k) => { const [s, a] = k.split(':').map(Number); const mm = meta(s); if (mm && match(mm)) html += row(mm, `Ayah ${a}`, `#/a/${s}/${a}`); });
     } else if (homeTab === 'saved' && !m) {
@@ -523,7 +555,7 @@
     const TJ = S.settings.tajweed ? await tjData(n).catch(() => null) : null;
     const wordHTML = (v, i, j) => (TJ && TJ[i] && TJ[i][j]) ? TJ[i][j] : esc(v.w[j][0]);
     const bism = (n !== 1 && n !== 9) ? `<div class="bism">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>` : '';
-    const ayahs = d.v.map((v, i) => {
+    const ayahHTML = (v, i) => {
       const a = i + 1;
       return `<div class="ayah" id="ay${a}" data-a="${a}">
         <div class="top"><span class="key">${n}:${a}</span><span class="acts">
@@ -532,7 +564,10 @@
           <button data-act="explore" aria-label="Explore words">${I.spark}</button></span></div>
         <div class="ar">${v.w.map((w, j) => `<span class="sw" data-w="${j + 1}">${wordHTML(v, i, j)}</span>`).join(' ')} ${ayahMark(a)}</div>
         ${meaningHTML(v, A, i, true)}</div>`;
-    }).join('');
+    };
+    // first screenful now, the rest streams in while the phone is idle
+    const firstN = Math.min(d.v.length, Math.max(30, (focus || 0) + 12));
+    const ayahs = d.v.slice(0, firstN).map(ayahHTML).join('');
     app.innerHTML = `<section class="view surah-view">
       <div class="bar solid"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button><div class="bar-title"><div class="t">${esc(sn(n))}</div></div><button class="icon-btn" id="gear" aria-label="Settings">${I.gear}</button></div>
       <div class="surah-head"><div class="ar">${esc(c.ar)}</div><div class="en" data-nt>${esc(isAr() ? c.en : c.tr)}</div><div class="sub">${isAr() ? `${c.pl === 'makkah' ? 'مكية' : 'مدنية'}، ${pl(c.c, 'ayah')}، الجزء ${c.j}` : `${c.pl === 'makkah' ? 'Makki' : 'Madani'}, ${c.c} ayahs, juz ${c.j}`}</div>
@@ -570,14 +605,24 @@
       $('#recl').textContent = isAr() ? `بصوت ${reciterName(r())}${isSaved(r(), n) ? '، محفوظة على هاتفك' : ''}` : `Recited by ${reciterName(r())}${isSaved(r(), n) ? ', saved on this phone' : ''}`;
     }
     paintHead();
-    app.querySelectorAll('.ayah').forEach((el) => {
-      el.onclick = (e) => {
-        const a = +el.dataset.a, b = e.target.closest('button');
-        if (b && b.dataset.act === 'play') { if (isThis() && P.a === a) { playing() ? pause() : resume(); } else playSurah(n, a); return; }
-        if (b && b.dataset.act === 'mark') { const on = toggleBm(n, a); b.classList.toggle('on', on); b.innerHTML = on ? I.marked : I.mark; return; }
-        go(`#/a/${n}/${a}`);
-      };
-    });
+    const box = $('#ayahs');
+    box.onclick = (e) => {
+      const el = e.target.closest('.ayah'); if (!el) return;
+      const a = +el.dataset.a, b = e.target.closest('button');
+      if (b && b.dataset.act === 'play') { if (isThis() && P.a === a) { playing() ? pause() : resume(); } else playSurah(n, a); return; }
+      if (b && b.dataset.act === 'mark') { const on = toggleBm(n, a); b.classList.toggle('on', on); b.innerHTML = on ? I.marked : I.mark; return; }
+      go(`#/a/${n}/${a}`);
+    };
+    let nextA = firstN;
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 30));
+    const more = () => {
+      if (!box.isConnected || nextA >= d.v.length) return;
+      const end = Math.min(d.v.length, nextA + 50);
+      box.insertAdjacentHTML('beforeend', d.v.slice(nextA, end).map((v, j) => ayahHTML(v, nextA + j)).join(''));
+      nextA = end; if (litA) { const el = $('#ay' + litA); if (el) el.classList.add('playing'); }
+      if (nextA < d.v.length) idle(more);
+    };
+    if (nextA < d.v.length) idle(more);
     // follow the recitation: light up the ayah and the word being recited
     let litA = 0, litW = null, userScrollAt = 0;
     const onScroll = () => { userScrollAt = Date.now(); };
@@ -611,7 +656,7 @@
     const L = LANG(), A = needAr() ? await arData(s).catch(() => null) : null;
     const TJ = S.settings.tajweed ? await tjData(s).catch(() => null) : null;
     const exWord = (i) => (TJ && TJ[a - 1] && TJ[a - 1][i]) ? TJ[a - 1][i] : esc(W[i][0]);
-    if (needAr()) await loadRootsAr();
+    await Promise.all([loadRoots(), needAr() ? loadRootsAr() : null]);
     const conceptsFor = (root) => { const R = root && (L === 'ar' ? ROOTS_AR && ROOTS_AR[root] : ROOTS[root]); return R ? R.c : []; };
     S.last = { s, a }; save();
     if (P.mode === 'ayah' || P.mode === 'clip') stop();
@@ -680,7 +725,7 @@
       }
       info.querySelectorAll('.root-link').forEach((b) => b.onclick = (e) => { e.stopPropagation(); go('#/r/' + encodeURIComponent(b.dataset.root)); });
       cv.style.opacity = '0';
-      setTimeout(() => { if (mode === 'word' && idx === i) { scene = Scenes.play(cv, { root, gloss: gl, concepts: conceptsFor(root), arabic: ar, translit: tl }); cv.style.opacity = '1'; } }, first ? 0 : 160);
+      setTimeout(() => { if (mode === 'word' && idx === i) { scene = Scenes.play(cv, { root, gloss: gl, concepts: conceptsFor(root), arabic: ar, translit: tl, stillLabel: L === 'ar' ? 'كلمة رابطة' : 'a connecting word' }); cv.style.opacity = '1'; } }, first ? 0 : 160);
       ctl.innerHTML = `<button class="round" id="pv" aria-label="Previous word">${I.back}</button>
         <div class="progress">${W.length <= 16 ? W.map((_, j) => `<span class="${j === i ? 'on' : j < i ? 'done' : ''}"></span>`).join('') : `<b class="count">${i + 1} / ${W.length}</b>`}</div>
         <button class="round" id="nx" aria-label="Next word">${I.next}</button>`;
@@ -1129,7 +1174,7 @@
 
   /* ================= root explorer ================= */
   async function renderRoot(root) {
-    const idx = await rootIndex(), X = idx[root];
+    const [idx] = await Promise.all([rootIndex(root), loadRoots()]), X = idx[root];
     if (!X) { go('#/'); return; }
     if (needAr()) await loadRootsAr();
     const L = LANG(), R = ROOTS[root], RA = ROOTS_AR && ROOTS_AR[root];
@@ -1189,7 +1234,7 @@
       const opts = [[30, 'One juz a day', '30 days'], [60, 'Half a juz a day', '2 months'], [90, 'A third of a juz a day', '3 months'], [182, 'Steady', '6 months'], [365, 'Gentle', 'A year']];
       if (toRam > 7) opts.unshift([toRam, 'Before Ramadan', `By ${ram.toLocaleDateString(LOC(), { day: 'numeric', month: isAr() ? 'long' : 'short' })}`]);
       app.innerHTML = `<section class="view">${head}<div class="kh-intro"><h2>Read the whole Quran</h2><p>Choose a pace. Each day gets its share of the 604 pages, and you tick it off when you've read it.</p></div>
-        <div class="set-group">${opts.map(([d2, t, sub]) => `<button class="set-row" data-d="${d2}"><span class="st">${t}</span><span class="sv">${sub}, ${Math.ceil(604 / d2)} pages a day</span>${I.next}</button>`).join('')}</div>
+        <div class="set-group kh-opts">${opts.map(([d2, t, sub]) => `<button class="set-row" data-d="${d2}"><span class="st">${t}</span><span class="sv">${sub}, ${Math.ceil(604 / d2)} pages a day</span>${I.next}</button>`).join('')}</div>
         <div class="set-group pad"><div class="set"><div class="k">Your own number of days</div><input id="kd" type="number" inputmode="numeric" min="3" max="1000" placeholder="45" class="num-in"></div></div></section>`;
       $('#back').onclick = () => go('#/');
       const startPlan = (days) => { S.khatm = { start: today(), days: Math.max(3, Math.min(1000, Math.round(days))), done: [] }; save(); route(); };
@@ -1199,7 +1244,8 @@
     }
     const di = dayIndex(K.start), i = Math.max(0, Math.min(di, K.days - 1)), done = khatmDone(K), behind = Math.max(0, Math.min(di, K.days) - (K.done || []).filter((x) => x < di).length);
     const [pa, pb] = portion(K, i), tDone = (K.done || []).includes(i), fin = done >= 604;
-    const juzOf = (page) => { let j = 0; for (let k = 0; k < 30; k++) { const [s2, a2] = pm.j[k], [ps, pa2] = pageStart(page); if (ps > s2 || (ps === s2 && pa2 >= a2)) j = k; } return j; };
+    const pj = []; { let j = 0; for (let pg = 1; pg <= 604; pg++) { const [ps, pa2] = pageStart(pg); while (j < 29 && (ps > pm.j[j + 1][0] || (ps === pm.j[j + 1][0] && pa2 >= pm.j[j + 1][1]))) j++; pj[pg] = j; } }
+    const juzOf = (page) => pj[page];
     const juzDone = Array(30).fill(0); (K.done || []).forEach((d2) => { const [a2, b2] = portion(K, d2); for (let p = a2; p <= b2; p++) juzDone[juzOf(p)]++; });
     const juzPages = Array(30).fill(0); for (let p = 1; p <= 604; p++) juzPages[juzOf(p)]++;
     app.innerHTML = `<section class="view">${head}
@@ -1409,16 +1455,17 @@
 
   /* ---------------- keep all text offline automatically ---------------- */
   async function saveAllText() {
-    if ((S.textSaved && S.arSaved && (!S.settings.tajweed || S.tjSaved)) || !navigator.onLine) return;
+    if ((S.textSaved && S.arSaved && S.riSaved && (!S.settings.tajweed || S.tjSaved)) || !navigator.onLine) return;
     persist();
     const urls = [];
     if (!S.textSaved) for (let k = 1; k <= 114; k++) urls.push(`data/s/${k}.json`);
     if (!S.arSaved) { urls.push('data/roots_ar.json'); for (let k = 1; k <= 114; k++) urls.push(`data/ar/${k}.json`); }
+    if (!S.riSaved) [1571,1576,1578,1579,1580,1581,1582,1583,1584,1585,1586,1587,1588,1589,1590,1591,1592,1593,1594,1601,1602,1603,1604,1605,1606,1607,1608,1610].forEach((k) => urls.push(`data/ri/${k}.json`));
     const wantTj = S.settings.tajweed && !S.tjSaved; if (wantTj) for (let k = 1; k <= 114; k++) urls.push(`data/tj/${k}.json`);
     let fail = 0, i = 0;
     const worker = async () => { while (i < urls.length) { const u = urls[i++]; try { const r = await fetch(u); if (!r.ok) fail++; } catch (e) { fail++; } } };
     await Promise.all([worker(), worker(), worker(), worker()]);
-    if (!fail) { S.textSaved = true; S.arSaved = true; if (wantTj) S.tjSaved = true; save(); emitDL(); }
+    if (!fail) { S.textSaved = true; S.arSaved = true; S.riSaved = true; if (wantTj) S.tjSaved = true; save(); emitDL(); }
   }
 
   /* ---------------- updates ---------------- */
@@ -1434,11 +1481,12 @@
   /* ---------------- boot ---------------- */
   (async function boot() {
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-    try { [INDEX, ROOTS] = await Promise.all([getJSON('data/index.json'), getJSON('data/roots.json')]); }
+    try { INDEX = await getJSON('data/index.json'); }
     catch (e) { app.innerHTML = '<section class="view"><div class="empty">Couldn\'t load. Check your connection and reopen.</div></section>'; return; }
     getJSON('data/t/sizes.json').then((x) => { SIZES = x; emitDL(); }).catch(() => {});
-    if (needAr()) await loadRootsAr();
     route();
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
+    idle(() => { loadRoots().catch(() => {}); if (needAr()) loadRootsAr(); });
     setTimeout(() => { saveAllText(); verifyDownloads(); }, 2500);
   })();
 
