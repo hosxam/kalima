@@ -26,7 +26,7 @@
 
   const D = {
     // navigation and common
-    'Quran': 'القرآن', 'Prayer': 'الصلاة', 'Dhikr': 'الذكر', 'Back': 'رجوع', 'Close': 'إغلاق', 'Settings': 'الإعدادات',
+    'Quran': 'القرآن', 'Learn': 'تعلّم', 'Listen': 'استماع', 'More': 'المزيد', 'Has a note': 'فيها ملاحظة', 'Prayer': 'الصلاة', 'Dhikr': 'الذكر', 'Back': 'رجوع', 'Close': 'إغلاق', 'Settings': 'الإعدادات',
     'Bookmark': 'علامة', 'Play': 'تشغيل', 'Pause': 'إيقاف مؤقت', 'Resume': 'استئناف', 'Stop': 'إيقاف', 'Options': 'خيارات',
     'Previous ayah': 'الآية السابقة', 'Next ayah': 'الآية التالية', 'Play or pause': 'تشغيل أو إيقاف مؤقت', 'Now': 'الآن', 'Today': 'اليوم',
     'Done': 'تم', 'Again': 'من جديد', 'Complete': 'اكتمل', 'Change': 'تغيير', 'Removed': 'أُزيلت',
