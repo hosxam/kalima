@@ -349,18 +349,35 @@
   P.listeners.add(renderMini);
   setInterval(() => { if (!mini.hidden && player.duration) $('.mp-bar i', mini).style.width = (player.currentTime / player.duration * 100) + '%'; }, 500);
 
-  /* ---------------- sky: painted once, never animated ---------------- */
+  /* ---------------- sky: glow and stars painted once; the lattice drifts and stars twinkle in CSS ---------------- */
   (function sky() {
-    const c = $('#sky'), ctx = c.getContext('2d');
+    const base = $('#sky-base'), tw = $('#sky-tw');
+    if (!base) return;
     function paint() {
-      const d = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight; c.width = w * d; c.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0);
-      const g = ctx.createRadialGradient(w * 0.5, -h * 0.1, 0, w * 0.5, -h * 0.1, h * 1.1);
-      g.addColorStop(0, '#182350'); g.addColorStop(0.6, '#0D1430'); g.addColorStop(1, '#090E24');
+      const d = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+      for (const c of [base, tw]) { c.width = w * d; c.height = h * d; c.getContext('2d').setTransform(d, 0, 0, d, 0, 0); }
+      const ctx = base.getContext('2d');
+      let g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#16205A'); g.addColorStop(0.45, '#0D1440'); g.addColorStop(1, '#070B22');
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      const glow = (x, y, r, col) => { const q = ctx.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); ctx.fillStyle = q; ctx.fillRect(0, 0, w, h); };
+      glow(w * 0.5, -h * 0.05, Math.max(w, h) * 0.65, 'rgba(216,179,106,0.20)');   // warm light from above
+      glow(w * 0.92, h * 0.32, w * 0.75, 'rgba(93,178,172,0.10)');                 // teal on the right
+      glow(w * 0.05, h * 0.72, w * 0.9, 'rgba(110,90,200,0.12)');                  // violet low on the left
       let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      for (let i = 0, n = Math.round(w * h / 9000); i < n; i++) { const x = rnd() * w, y = rnd() * h, r = rnd() * 0.9 + 0.25; ctx.fillStyle = `rgba(241,234,219,${0.15 + rnd() * 0.45})`; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); }
+      for (let i = 0, n = Math.round(w * h / 3800); i < n; i++) {
+        const x = rnd() * w, y = rnd() * h, r = rnd() * 0.9 + 0.3, a = (0.25 + rnd() * 0.55) * (1 - y / h * 0.45);
+        ctx.fillStyle = `rgba(241,234,219,${a})`; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+      }
+      const t = tw.getContext('2d');
+      for (let i = 0, n = Math.round(w * h / 16000); i < n; i++) {
+        const x = rnd() * w, y = rnd() * h * 0.8, r = 1 + rnd() * 1.1;
+        const q = t.createRadialGradient(x, y, 0, x, y, r * 5); q.addColorStop(0, 'rgba(255,244,214,.9)'); q.addColorStop(0.25, 'rgba(255,232,180,.35)'); q.addColorStop(1, 'rgba(255,232,180,0)');
+        t.fillStyle = q; t.fillRect(x - r * 5, y - r * 5, r * 10, r * 10);
+        t.fillStyle = 'rgba(255,250,235,.95)'; t.beginPath(); t.arc(x, y, r * 0.6, 0, 6.283); t.fill();
+      }
     }
-    paint(); let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(paint, 150); });
+    paint(); let tm = 0; addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(paint, 150); });
   })();
 
   /* ---------------- back button closes sheets (Android) ---------------- */
@@ -459,7 +476,7 @@
     let kh;
     if (K) { const i = Math.min(dayIndex(K.start), K.days - 1), [pa, pb] = portion(K, i), td = (K.done || []).includes(i), pct = Math.round(khatmDone(K) / 604 * 100);
       kh = `<button class="tile ${td ? 'ok' : ''}" data-go="#/k" style="--p:${pct / 100}"><span class="tl">${isAr() ? `الختمة \u2066${pct}%\u2069` : `Khatm ${pct}%`}</span><span class="tv">${isAr() ? `اليوم ${i + 1}` : `Day ${i + 1}`}</span><span class="ts">${td ? (isAr() ? 'تم ورد اليوم' : 'Read today') : (isAr() ? `ص \u2066${pa}–${pb}\u2069` : `Pages ${pa}–${pb}`)}</span><i class="tbar"></i></button>`; }
-    else kh = `<button class="tile" data-go="#/k"><span class="tl">${isAr() ? 'الختمة' : 'Khatm'}</span><span class="tv">${isAr() ? 'خطّة' : 'Plan'}</span><span class="ts">${isAr() ? 'اختم القرآن' : 'Finish the Quran'}</span></button>`;
+    else kh = `<button class="tile" data-go="#/k"><span class="tl">${isAr() ? 'الختمة' : 'Khatm'}</span><span class="tv">${isAr() ? 'خطّة' : 'Plan'}</span><span class="ts">${isAr() ? 'اختم القرآن' : 'Start one'}</span></button>`;
     return `<div class="tiles">${pr}${ad}${kh}</div>`;
   }
   function homeLine() {
