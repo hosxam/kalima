@@ -2,7 +2,7 @@
    - shell: app files, replaced on every update
    - data:  Quran text, roots and recitation timings, kept across updates
    - audio: saved recitations, managed by the page and never touched here */
-const SHELL = 'kalima-shell-v9';
+const SHELL = 'kalima-shell-v10';
 const DATA = 'kalima-data-v1';
 const KEEP = [SHELL, DATA, 'kalima-audio-v1'];
 const SHELL_FILES = ['./', 'index.html', 'style.css', 'app.js', 'scenes.js', 'adhan.js', 'prayer.js', 'dhikr.js', 'journey.js', 'manifest.webmanifest',

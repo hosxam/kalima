@@ -818,7 +818,7 @@
   const cityTZ = (loc) => loc.tz || deviceTZ();
   function fmtTime(d, tz) { try { return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: tz }); } catch (e) { return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } }
   function fmtIn(ms) { const m = Math.max(0, Math.round(ms / 60000)); const h = Math.floor(m / 60), mm = m % 60; return h ? `${h} h ${mm} min` : `${mm} min`; }
-  function locate(done) {
+  function findMe(done) {
     if (!navigator.geolocation) { toast('Location isn\'t available on this device'); return; }
     toast('Finding your location…');
     navigator.geolocation.getCurrentPosition((pos) => {
@@ -844,7 +844,7 @@
       <div class="set stack"><div><div class="k">Asr time</div></div><div class="seg"><button data-mz="shafi" class="${PR.madhab !== 'hanafi' ? 'on' : ''}">Shafi'i, Maliki, Hanbali</button><button data-mz="hanafi" class="${PR.madhab === 'hanafi' ? 'on' : ''}">Hanafi</button></div></div></div>`;
     const close = () => { sheetRoot.innerHTML = ''; route(); };
     $('#sbg').onclick = close; $('#sx').onclick = close;
-    $('#ps-gps').onclick = () => locate(close);
+    $('#ps-gps').onclick = () => findMe(close);
     $('#ps-city').onclick = () => pickCity(() => route());
     $('#ps-m').onchange = (e) => { PR.method = e.target.value; save(); };
     sheetRoot.querySelectorAll('[data-mz]').forEach((b) => b.onclick = () => { PR.madhab = b.dataset.mz; save(); sheetRoot.querySelectorAll('[data-mz]').forEach((x) => x.classList.toggle('on', x === b)); });
@@ -857,7 +857,7 @@
       app.innerHTML = `<section class="view">${head}<p class="tagline">${esc(Prayer.hijri())}</p>
         <div class="pr-empty"><p>Set your location to see today's prayer times and the direction of the Qibla. It stays on this phone.</p>
         <div class="head-actions" style="justify-content:flex-start"><button class="pill primary" id="gps">${I.pin}<span>Use my location</span></button><button class="pill" id="city">Choose a city</button></div></div></section>${navHTML('p')}`;
-      wireNav(); $('#pset').onclick = prayerSettings; $('#gps').onclick = () => locate(route); $('#city').onclick = () => pickCity(route);
+      wireNav(); $('#pset').onclick = prayerSettings; $('#gps').onclick = () => findMe(route); $('#city').onclick = () => pickCity(route);
       return;
     }
     const tz = cityTZ(PR.loc);
