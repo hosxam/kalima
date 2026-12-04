@@ -142,7 +142,7 @@
   function Journey(canvas, opts) {
     const T = buildTextures();
     const ctx = canvas.getContext('2d', { alpha: false });
-    const Q = 0.62; // render scale: the 3D view is soft by nature, text stays crisp in the DOM
+    const Q = 0.72; // render scale: the 3D view is soft by nature, text stays crisp in the DOM
     let W = 0, Hh = 0, F = 0;
     const lavaP = ctx.createPattern(T.lava, 'repeat'), grassP = ctx.createPattern(T.grass, 'repeat');
     const SP = 1.55, STONE_Y = 0.22, TEXS = 70; // world units between stones, stone height, texels per unit
@@ -422,9 +422,7 @@
       if (!live) return;
       raf = requestAnimationFrame(frame);
       if (document.hidden) return;
-      const busy = jump || fade > 0 || phase === 'meadow' || Math.abs(offY) > 0.002 || now - lastTap < 1500;
-      if (!busy && now - last < 33) return; // ~30fps when idle saves battery
-      last = now;
+                  last = now;
       const t = now / 1000, dt = Math.min(0.05, prevT ? t - prevT : 0.016); prevT = t;
 
       // jump arc

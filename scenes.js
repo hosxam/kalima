@@ -1,7 +1,7 @@
 /* Kalima — generative word scenes. Each word gets a living picture chosen from its root. */
 (function () {
   const TAU = Math.PI * 2;
-  const MONO = '600 10px ui-monospace, "SF Mono", Menlo, monospace';
+  const MONO = '500 12px -apple-system, "SF Pro Text", system-ui, sans-serif';
 
   function hash(str) {
     let h = 2166136261;
@@ -35,18 +35,18 @@
     g.addColorStop(1, color.replace('A', 0));
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
   }
-  const VIOLET = 'rgba(190,140,255,A)', BLUE = 'rgba(70,140,255,A)', CYAN = 'rgba(143,220,255,A)', GOLD = 'rgba(243,217,164,A)';
+  const VIOLET = 'rgba(93,178,172,A)', BLUE = 'rgba(216,179,106,A)', CYAN = 'rgba(235,203,141,A)', GOLD = 'rgba(243,217,164,A)'; // tile, gold, light gold
 
   function label(ctx, x, y, text, align, alpha) {
     if (!text) return;
     ctx.save(); ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = `rgba(200,215,255,${0.85 * alpha})`;
+    ctx.fillStyle = `rgba(241,234,219,${0.72 * alpha})`;
     if (/[\u0600-\u06FF]/.test(text)) { ctx.font = '600 14px -apple-system, "SF Arabic", "Geeza Pro", sans-serif'; ctx.fillText(String(text), x, y); }
-    else { ctx.font = MONO; ctx.fillText(String(text).toUpperCase().split('').join('\u2009'), x, y); }
+    else { ctx.font = MONO; const t = String(text); ctx.fillText(t.charAt(0).toUpperCase() + t.slice(1), x, y); }
     ctx.restore();
   }
   function leader(ctx, x1, y, x2, alpha) {
-    ctx.save(); ctx.strokeStyle = `rgba(160,190,255,${0.35 * alpha})`; ctx.lineWidth = 1;
+    ctx.save(); ctx.strokeStyle = `rgba(241,234,219,${0.25 * alpha})`; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.restore();
   }
 
@@ -63,7 +63,7 @@
           const y = y0 - bump - wav(x / w * 6 + i * 0.35, 1.3 + P.r2, 2.9, t * 0.5 + i * 0.2) * h * 0.012 * (1 + (1 - k) * 2);
           x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
         }
-        ctx.strokeStyle = `rgba(${150 + 80 * (1 - k)},${190 + 40 * (1 - k)},255,${(0.55 - k * 0.4) * a})`;
+        ctx.strokeStyle = `rgba(${200 + 40 * (1 - k)},${170 + 30 * (1 - k)},${110 + 40 * (1 - k)},${(0.5 - k * 0.38) * a})`;
         ctx.lineWidth = 1; ctx.stroke();
       }
       if (P.small) return;
@@ -83,7 +83,7 @@
           s ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
         }
         const glow = 0.25 + 0.5 * Math.max(0, Math.sin(t * 0.9 - i * 0.25));
-        ctx.strokeStyle = `rgba(110,190,255,${glow * a * (1 - i / n * 0.6)})`; ctx.lineWidth = 1.1; ctx.stroke();
+        ctx.strokeStyle = `rgba(216,179,106,${glow * 0.9 * a * (1 - i / n * 0.6)})`; ctx.lineWidth = 1.1; ctx.stroke();
       }
       if (P.small) return;
       [[0.52, P.c[0]], [0.68, P.c[1]]].forEach(([fy, txt], j) => {
@@ -96,7 +96,7 @@
       for (let i = 1; i <= n; i++) {
         const rx = w * 0.09 * i * (P.small ? 1.4 : 1), ry = rx * 0.34;
         ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, tilt, 0, TAU);
-        ctx.strokeStyle = `rgba(110,170,255,${(0.42 - i * 0.03) * a})`; ctx.lineWidth = 1; ctx.stroke();
+        ctx.strokeStyle = `rgba(216,179,106,${(0.38 - i * 0.03) * a})`; ctx.lineWidth = 1; ctx.stroke();
         const sp = 0.6 / Math.sqrt(i), an = t * sp + i * 1.7 + P.r1 * 6;
         const px = Math.cos(an) * rx, py = Math.sin(an) * ry;
         const gx = cx + ct * px - st * py, gy = cy + st * px + ct * py;
@@ -114,7 +114,7 @@
     strands(ctx, w, h, t, P, a) {
       if (!P.small && P.ar) {
         ctx.save(); ctx.font = `${Math.min(w * 0.36, 150)}px "Amiri Quran", serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
-        ctx.fillStyle = `rgba(200,225,255,${0.16 * a})`; ctx.fillText(P.ar, -w * 0.04, h * 0.62); ctx.restore();
+        ctx.fillStyle = `rgba(241,234,219,${0.1 * a})`; ctx.fillText(P.ar, -w * 0.04, h * 0.62); ctx.restore();
       }
       const n = P.small ? 9 : 16;
       for (let i = 0; i < n; i++) {
@@ -126,7 +126,7 @@
           y > y0 ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
         }
         const lit = 0.25 + 0.6 * Math.max(0, Math.sin(t * 0.7 + i * 0.9));
-        ctx.strokeStyle = `rgba(90,170,255,${lit * a})`; ctx.lineWidth = 1.6; ctx.shadowColor = 'rgba(90,170,255,.8)'; ctx.shadowBlur = P.small ? 0 : 8; ctx.stroke(); ctx.shadowBlur = 0;
+        ctx.strokeStyle = `rgba(216,179,106,${lit * 0.85 * a})`; ctx.lineWidth = 1.3; ctx.stroke();
       }
       if (P.small) return;
       leader(ctx, w * 0.55, h * 0.56, w - 14, a); label(ctx, w - 14, h * 0.56 - 10, P.c[0], 'right', a);
@@ -139,7 +139,7 @@
         const an = k * 7 + arm * TAU / arms + t * 0.08 + P.r1 * 6, r = Math.pow(k, 0.7) * R;
         const x = cx + Math.cos(an) * r * 1.2, y = cy + Math.sin(an) * r * 0.45;
         const tw = 0.4 + 0.6 * Math.abs(Math.sin(i * 12.9898 + t * 1.3));
-        ctx.fillStyle = `rgba(${200 + 55 * (1 - k)},${210},255,${tw * (1 - k * 0.7) * a})`;
+        ctx.fillStyle = `rgba(241,${220 + 14 * (1 - k)},${190 + 29 * (1 - k)},${tw * (1 - k * 0.7) * a})`;
         ctx.fillRect(x, y, 1.6, 1.6);
       }
       glowDot(ctx, cx, cy, P.small ? 18 : 32, GOLD, 0.7 * a);
@@ -151,10 +151,10 @@
       for (let i = 0; i < 9; i++) {
         const k = ((t * 0.12 + i / 9) % 1), r = k * maxR;
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU);
-        ctx.strokeStyle = `rgba(190,150,255,${(1 - k) * 0.5 * a})`; ctx.lineWidth = 1.2 + (1 - k) * 1.5; ctx.stroke();
+        ctx.strokeStyle = `rgba(93,178,172,${(1 - k) * 0.5 * a})`; ctx.lineWidth = 1.2 + (1 - k) * 1.5; ctx.stroke();
       }
       const beat = 1 + 0.08 * Math.pow(Math.max(0, Math.sin(t * 2.2)), 8);
-      glowDot(ctx, cx, cy, (P.small ? 30 : 60) * beat, VIOLET, 0.9 * a); glowDot(ctx, cx, cy, (P.small ? 10 : 18) * beat, 'rgba(255,220,240,A)', a);
+      glowDot(ctx, cx, cy, (P.small ? 30 : 60) * beat, VIOLET, 0.9 * a); glowDot(ctx, cx, cy, (P.small ? 10 : 18) * beat, 'rgba(241,234,219,A)', a);
       if (P.small) return;
       glowDot(ctx, w * 0.16, h * 0.5, 16, BLUE, 0.7 * a); label(ctx, w * 0.16 + 16, h * 0.5, P.c[0], 'left', a);
       glowDot(ctx, w * 0.8, h * 0.84, 16, CYAN, 0.7 * a); label(ctx, w * 0.8 - 16, h * 0.84, P.c[1], 'right', a);
@@ -168,7 +168,7 @@
           const y = y0 + Math.sin(x / w * 3 + k * 4 + P.r1 * 5) * h * 0.08 * (1 - Math.abs(k - 0.5)) + Math.sin(x / w * 9 + t * 0.6) * 2;
           x > -10 ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
         }
-        ctx.strokeStyle = `rgba(120,180,255,${0.16 * a})`; ctx.lineWidth = 1; ctx.stroke();
+        ctx.strokeStyle = `rgba(216,179,106,${0.16 * a})`; ctx.lineWidth = 1; ctx.stroke();
         // travelling light along the path
         const px = ((t * (40 + k * 50) + k * 900 + P.r2 * 500) % (w + 80)) - 40;
         const py = y0 + Math.sin(px / w * 3 + k * 4 + P.r1 * 5) * h * 0.08 * (1 - Math.abs(k - 0.5)) + Math.sin(px / w * 9 + t * 0.6) * 2;
@@ -186,7 +186,7 @@
           const x = cx + Math.cos(an + t * 0.05 * (layer % 2 ? 1 : -1)) * rr, y = cy + Math.sin(an + t * 0.05 * (layer % 2 ? 1 : -1)) * rr;
           s ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
         }
-        ctx.strokeStyle = `rgba(${150 + layer * 20},${200 + layer * 10},255,${(0.5 - layer * 0.07) * a})`; ctx.lineWidth = 1.1; ctx.stroke();
+        ctx.strokeStyle = `rgba(${200 + layer * 8},${170 + layer * 10},${110 + layer * 18},${(0.5 - layer * 0.07) * a})`; ctx.lineWidth = 1.1; ctx.stroke();
       }
       glowDot(ctx, cx, cy, P.small ? 22 : 44, GOLD, 0.85 * a);
       if (P.small) return;
@@ -196,7 +196,7 @@
       const R = rng(P.seed);
       for (let i = 0; i < (P.small ? 30 : 90); i++) {
         const x = R() * w, y = h * 0.15 + R() * h * 0.85, tw = 0.3 + 0.7 * Math.abs(Math.sin(t * 0.8 + i));
-        ctx.fillStyle = `rgba(210,225,255,${tw * 0.7 * a})`; ctx.fillRect(x, y, 1.4, 1.4);
+        ctx.fillStyle = `rgba(241,234,219,${tw * 0.6 * a})`; ctx.fillRect(x, y, 1.4, 1.4);
       }
       const x = w * 0.5 + Math.sin(t * 0.3) * w * 0.05, y = h * 0.6;
       glowDot(ctx, x, y, P.small ? 16 : 30, CYAN, 0.6 * a);
@@ -228,7 +228,7 @@
       window.addEventListener('resize', onResize);
       const frame = (now) => {
         if (!live) return;
-        const el = (now - start) / 1000, a = Math.min(1, el / 1.1);
+        const el = (now - start) / 1000, a = Math.min(1, el / 0.5);
         ctx.clearRect(0, 0, w, h);
         fn(ctx, w, h, el + P.r1 * 20, P, a * a * (3 - 2 * a));
         if (o.mask !== false) {
