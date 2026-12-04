@@ -399,6 +399,9 @@
   (function sky() {
     const base = $('#sky-base'), tw = $('#sky-tw');
     if (!base) return;
+    const lat = document.querySelector('#sky .lattice'), m = lat && getComputedStyle(lat).backgroundImage.match(/url\("?(.*?)"?\)$/);
+    const latticeImg = m ? new Image() : null;
+    if (latticeImg) { latticeImg.onload = () => paint(); latticeImg.src = m[1]; }
     function paint() {
       const d = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
       for (const c of [base, tw]) { c.width = w * d; c.height = h * d; c.getContext('2d').setTransform(d, 0, 0, d, 0, 0); }
@@ -414,6 +417,15 @@
       for (let i = 0, n = Math.round(w * h / 3800); i < n; i++) {
         const x = rnd() * w, y = rnd() * h, r = rnd() * 0.9 + 0.3, a = (0.25 + rnd() * 0.55) * (1 - y / h * 0.45);
         ctx.fillStyle = `rgba(241,234,219,${a})`; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+      }
+      // the star lattice, painted once with a soft fade toward the bottom (no animation, no cost while scrolling)
+      if (latticeImg && latticeImg.complete && latticeImg.naturalWidth) {
+        const lc = document.createElement('canvas'); lc.width = w * d; lc.height = h * d; const lg = lc.getContext('2d'); lg.setTransform(d, 0, 0, d, 0, 0);
+        lg.fillStyle = lg.createPattern(latticeImg, 'repeat'); lg.fillRect(0, 0, w, h);
+        lg.globalCompositeOperation = 'destination-in';
+        const fade = lg.createRadialGradient(w / 2, 0, 0, w / 2, 0, Math.max(w, h) * 0.95); fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(0.45, 'rgba(0,0,0,.5)'); fade.addColorStop(0.8, 'rgba(0,0,0,.15)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+        lg.fillStyle = fade; lg.fillRect(0, 0, w, h);
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.15; ctx.drawImage(lc, 0, 0); ctx.restore();
       }
       const t = tw.getContext('2d');
       for (let i = 0, n = Math.round(w * h / 16000); i < n; i++) {

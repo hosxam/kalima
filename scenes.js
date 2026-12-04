@@ -235,8 +235,8 @@
     }
   };
 
-  function prep(canvas, small) {
-    const dpr = Math.min(window.devicePixelRatio || 1, small ? 2 : 2);
+  function prep(canvas, small, lo) {
+    const dpr = lo ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     const r = canvas.getBoundingClientRect();
     const w = Math.max(1, r.width), h = Math.max(1, r.height);
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
@@ -267,10 +267,14 @@
       const P = params(o), style = styleFor(o.root), fn = paint[style];
       let { ctx, w, h } = prep(canvas, false), raf = 0, start = performance.now(), live = true;
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const onResize = () => { ({ ctx, w, h } = prep(canvas, false)); };
+      const onResize = () => { ({ ctx, w, h } = prep(canvas, false, lo)); };
       window.addEventListener('resize', onResize);
+      let dtAvg = 16.7, last = 0, n = 0, lo = false;
       const frame = (now) => {
         if (!live) return;
+        if (document.hidden) { raf = requestAnimationFrame(frame); return; }
+        if (last) { const d = now - last; if (d < 200) dtAvg = dtAvg * 0.92 + d * 0.08; } last = now;
+        if (!lo && ++n > 40 && dtAvg > 22) { lo = true; ({ ctx, w, h } = prep(canvas, false, true)); }
         const el = (now - start) / 1000, a = Math.min(1, el / 0.45), reveal = Math.min(1, el / 1.1);
         P.el = reduce ? 9 : el;
         ctx.clearRect(0, 0, w, h);

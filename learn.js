@@ -44,8 +44,8 @@
       <button class="vocab-card" data-go="#/l/v">
         <span class="kring big" style="--p:${V ? V.coverage : 0}"><span>${V ? Math.round(V.coverage * 100) : 0}%</span></span>
         <span class="mid"><span class="label">${L2('Quranic vocabulary', 'مفردات القرآن')}</span>
-          <span class="vk">${V && V.due ? L2(`${V.due} to review`, `${V.due} للمراجعة`) : L2('Today\'s words', 'كلمات اليوم')}</span>
-          <span class="vd">${V ? L2(`${V.known} words learned. They make up ${Math.round(V.coverage * 100)}% of the Quran's text`, `تعلّمت ${V.known} كلمة، تشكّل ${Math.round(V.coverage * 100)}٪ من نص القرآن`) : ''}</span></span>${I.next}</button>
+          <span class="vk">${V && V.due ? L2(`${V.due} to review`, `${V.due} للمراجعة`) : V && !V.known ? L2('Start learning', 'ابدأ التعلّم') : L2('Today\'s words', 'كلمات اليوم')}</span>
+          <span class="vd">${!V ? '' : V.known ? L2(`${V.known} words learned. They make up ${Math.round(V.coverage * 100)}% of the Quran's text`, `تعلّمت ${V.known} كلمة، تشكّل ${Math.round(V.coverage * 100)}٪ من نص القرآن`) : L2('500 words make up over half of the Quran\'s text. Start with ten.', '500 كلمة تشكّل أكثر من نصف نص القرآن. ابدأ بعشر.')}</span></span>${I.next}</button>
       <div class="learn-grid">
         <button class="lg" data-go="#/l/t"><span class="lg-i">${I.book}</span><span class="lg-t">${L2('Themes', 'موضوعات')}</span><span class="lg-d">${L2('Patience, mercy, the prophets…', 'الصبر، الرحمة، الأنبياء…')}</span></button>
         <button class="lg" data-go="#/l/d"><span class="lg-i">${I.mihrab}</span><span class="lg-t">${L2('Quranic du\'as', 'أدعية قرآنية')}</span><span class="lg-d">${L2('Rabbana and more, word by word', 'ربنا وغيرها، كلمةً كلمة')}</span></button>

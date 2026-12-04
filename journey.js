@@ -146,7 +146,7 @@
     const T = buildTextures();
     const ctx = canvas.getContext('2d', { alpha: false });
     // render scale: the 3D view is soft by nature (text stays crisp in the DOM); it adapts to the phone's speed
-    let Q = 0.6; const QMIN = 0.34, QMAX = 0.72; let workAvg = 8, workN = 0;
+    let Q = 0.6; const QMIN = 0.3, QMAX = 0.72; let workAvg = 8, workN = 0, dtAvg = 16.7, lastNow = 0;
     let W = 0, Hh = 0, F = 0;
     const lavaP = ctx.createPattern(T.lava, 'repeat'), grassP = ctx.createPattern(T.grass, 'repeat');
     const SP = 1.55, STONE_Y = 0.22, TEXS = 70; // world units between stones, stone height, texels per unit
@@ -158,7 +158,8 @@
     const rockP = ctx.createPattern(T.rock, 'repeat');
 
     function size() {
-      const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2) * Q;
+      const r = canvas.getBoundingClientRect(); let d = Math.min(devicePixelRatio || 1, 2) * Q;
+      if (r.height * d > 640) d = 640 / Math.max(1, r.height); // the scene is soft; more pixels only cost frames
       W = Math.max(2, Math.round(r.width * d)); Hh = Math.max(2, Math.round(r.height * d));
       canvas.width = W; canvas.height = Hh; F = Hh * 0.7;
     }
@@ -187,7 +188,7 @@
       const m = new DOMMatrix();
       const near = cam.hor + (Hh - cam.hor) * 0.3; // close to the camera the ground changes slowly: draw two rows at a time
       for (let y = Math.ceil(cam.hor) + 1, step = 1; y < Hh; y += step) {
-        step = y > near ? 2 : 1;
+        step = y > near || Q < 0.45 ? 2 : 1;
         const dz = (cam.y) * F / (y - cam.hor); if (dz > maxDz) continue;
         const a = F / (dz * TEXS);
         m.a = a; m.d = 1; m.b = m.c = 0;
@@ -462,10 +463,14 @@
       // gentle vignette for legible text
       let g = ctx.createLinearGradient(0, 0, 0, Hh * 0.45); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh * 0.45);
       // keep it smooth: drop resolution when frames take too long, raise it again when there is room
+      // quality follows the real frame rate, which includes the phone's own drawing time
       const work = performance.now() - w0; workAvg = workAvg * 0.9 + work * 0.1;
-      if (++workN > 10) {
-        if (workAvg > 11 && Q > QMIN) { Q = Math.max(QMIN, Q - (workAvg > 22 ? 0.12 : 0.06)); size(); workN = 0; }
-        else if (workAvg < 4.5 && Q < QMAX) { Q = Math.min(QMAX, Q + 0.04); size(); workN = 0; }
+      if (lastNow) { const dtf = now - lastNow; if (dtf < 200) dtAvg = dtAvg * 0.9 + dtf * 0.1; }
+      lastNow = now;
+      if (++workN > 24) {
+        const slow = dtAvg > 21 || workAvg > 11;
+        if (slow && Q > QMIN) { Q = Math.max(QMIN, Q - (dtAvg > 30 ? 0.12 : 0.06)); size(); workN = 0; dtAvg = 16.7; }
+        else if (dtAvg < 17.6 && workAvg < 4.5 && Q < QMAX) { Q = Math.min(QMAX, Q + 0.03); size(); workN = 0; }
       }
     }
     raf = requestAnimationFrame(frame);

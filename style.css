@@ -659,8 +659,8 @@ html[dir=rtl] .tile .tv{font-weight:600}
 /* ---------- night sky: painted glow and stars, a slowly drifting star lattice, twinkling stars ---------- */
 #sky{position:fixed;inset:0;z-index:0;pointer-events:none;view-transition-name:sky;overflow:hidden;background:#0A1030}
 #sky canvas{position:absolute;inset:0;width:100%;height:100%}
-#sky .lattice-wrap{position:absolute;inset:0;-webkit-mask-image:radial-gradient(120% 75% at 50% 0%,#000 0%,rgba(0,0,0,.55) 45%,rgba(0,0,0,.18) 75%,transparent 100%);mask-image:radial-gradient(120% 75% at 50% 0%,#000 0%,rgba(0,0,0,.55) 45%,rgba(0,0,0,.18) 75%,transparent 100%)}
-#sky .lattice{position:absolute;inset:-120px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23E2BE78%22%20stroke-width%3D%221%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M43.0%2C43.0H77.0V77.0H43.0Z%22/%3E%3Cpath%20d%3D%22M60.0%2C36.0L84.0%2C60.0L60.0%2C84.0L36.0%2C60.0Z%22/%3E%3Cpath%20d%3D%22M60.0%2C36.0V0M60.0%2C84.0V120M36.0%2C60.0H0M84.0%2C60.0H120%22%20stroke-opacity%3D%22.7%22/%3E%3Cpath%20d%3D%22M43.0%2C43.0L0%2C0M77.0%2C43.0L120%2C0M77.0%2C77.0L120%2C120M43.0%2C77.0L0%2C120%22%20stroke-opacity%3D%22.45%22/%3E%3Cpath%20d%3D%22M51.5%2C51.5H68.5V68.5H51.5Z%22%20transform%3D%22rotate%2845%2060.0%2060.0%29%22%20stroke-opacity%3D%22.6%22/%3E%3C/g%3E%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%222%22%20fill%3D%22%23E2BE78%22/%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%220%22%20r%3D%222%22%20fill%3D%22%23E2BE78%22/%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22120%22%20r%3D%222%22%20fill%3D%22%23E2BE78%22/%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%22120%22%20r%3D%222%22%20fill%3D%22%23E2BE78%22/%3E%3C/svg%3E");background-size:120px 120px;opacity:.15;animation:lattice-drift 90s linear infinite;will-change:transform}
+#sky .lattice-wrap{display:none;position:absolute;inset:0;-webkit-mask-image:radial-gradient(120% 75% at 50% 0%,#000 0%,rgba(0,0,0,.55) 45%,rgba(0,0,0,.18) 75%,transparent 100%);mask-image:radial-gradient(120% 75% at 50% 0%,#000 0%,rgba(0,0,0,.55) 45%,rgba(0,0,0,.18) 75%,transparent 100%)}
+#sky .lattice{position:absolute;inset:-120px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23E2BE78%22%20stroke-width%3D%221%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M43.0%2C43.0H77.0V77.0H43.0Z%22/%3E%3Cpath%20d%3D%22M60.0%2C36.0L84.0%2C60.0L60.0%2C84.0L36.0%2C60.0Z%22/%3E%3Cpath%20d%3D%22M60.0%2C36.0V0M60.0%2C84.0V120M36.0%2C60.0H0M84.0%2C60.0H120%22%20stroke-opacity%3D%22.7%22/%3E%3Cpath%20d%3D%22M43.0%2C43.0L0%2C0M77.0%2C43.0L120%2C0M77.0%2C77.0L120%2C120M43.0%2C77.0L0%2C120%22%20stroke-opacity%3D%22.45%22/%3E%3Cpath%20d%3D%22M51.5%2C51.5H68.5V68.5H51.5Z%22%20transform%3D%22rotate%2845%2060.0%2060.0%29%22%20stroke-opacity%3D%22.6%22/%3E%3C/g%3E%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%222%22%20fill%3D%22%23E2BE78%22/%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%220%22%20r%3D%222%22%20fill%3D%22%23E2BE78%22/%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22120%22%20r%3D%222%22%20fill%3D%22%23E2BE78%22/%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%22120%22%20r%3D%222%22%20fill%3D%22%23E2BE78%22/%3E%3C/svg%3E");background-size:120px 120px;opacity:.15;}
 @keyframes lattice-drift{to{transform:translate3d(120px,120px,0)}}
 #sky #sky-tw{animation:twinkle 3.6s ease-in-out infinite alternate;will-change:opacity}
 @keyframes twinkle{from{opacity:.25}to{opacity:1}}
@@ -944,3 +944,16 @@ html[dir=rtl] .ayah[class*="hl-"]{box-shadow:inset -3px 0 0 var(--hl)}
 .vc-card:not(.flipped) canvas{opacity:.55 !important}
 .rec-btn .beta{color:var(--ink-2)}
 .r-grid{grid-template-columns:repeat(6,1fr);gap:6px}.rg{aspect-ratio:auto;height:40px;font-size:13.5px}
+
+/* performance: twinkle only on the tab screens, nothing behind full-screen views */
+body:not(.has-tabbar) #sky #sky-tw{animation-play-state:paused}
+body:has(.journey) #sky{display:none}
+/* design pass: frosted group headers, breathing room for Arabic */
+.rt-gh{background:rgba(16,24,58,.78);-webkit-backdrop-filter:saturate(1.3) blur(14px);backdrop-filter:saturate(1.3) blur(14px);border:1px solid var(--line);border-bottom-color:rgba(216,179,106,.35);border-radius:12px;padding:8px 12px;margin:0 -4px;align-items:center}
+.rt-gh span:first-child{font-size:16px}
+.al-g{margin-top:20px}
+.al-items,.rt-items{padding:0 2px}
+.nm-ar{line-height:1.75;margin-bottom:2px}
+.nm-tr{margin-top:2px}
+.nv-ar{line-height:1.75;margin-bottom:10px}
+.vocab-card .vd{max-width:240px}
