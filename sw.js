@@ -1,21 +1,77 @@
-/* Kalima service worker: app shell cached up front, surah data cached as you read (or all at once from Settings). */
-const V = 'kalima-v1';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'scenes.js', 'manifest.webmanifest', 'data/index.json', 'data/roots.json',
+/* Kalima service worker.
+   - shell: app files, replaced on every update
+   - data:  Quran text, roots and recitation timings, kept across updates
+   - audio: saved recitations, managed by the page and never touched here */
+const SHELL = 'kalima-shell-v4';
+const DATA = 'kalima-data-v1';
+const KEEP = [SHELL, DATA, 'kalima-audio-v1'];
+const SHELL_FILES = ['./', 'index.html', 'style.css', 'app.js', 'scenes.js', 'manifest.webmanifest',
   'fonts/amiri-quran.woff2', 'fonts/cormorant-400-normal.woff2', 'fonts/cormorant-500-normal.woff2', 'fonts/cormorant-600-normal.woff2',
-  'fonts/cormorant-400-italic.woff2', 'fonts/cormorant-500-italic.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'data/s/1.json'];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+  'fonts/cormorant-400-italic.woff2', 'fonts/cormorant-500-italic.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const DATA_FILES = ['data/index.json', 'data/roots.json', 'data/t/sizes.json', 'data/s/1.json'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil((async () => {
+    const s = await caches.open(SHELL);
+    await s.addAll(SHELL_FILES.map((u) => new Request(u, { cache: 'reload' })));
+    const d = await caches.open(DATA);
+    await Promise.all(DATA_FILES.map((u) => fetch(u, { cache: 'reload' }).then((r) => r.ok && d.put(u, r)).catch(() => {})));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    const names = await caches.keys();
+    // carry surah text saved by the first version over to the long-lived data cache
+    if (names.includes('kalima-v1')) {
+      try {
+        const old = await caches.open('kalima-v1'), d = await caches.open(DATA);
+        for (const req of await old.keys()) { if (new URL(req.url).pathname.includes('/data/s/')) { const r = await old.match(req); if (r) await d.put(new URL(req.url).pathname, r); } }
+      } catch (err) {}
+    }
+    await Promise.all(names.filter((n) => !KEEP.includes(n)).map((n) => caches.delete(n)));
+    await self.clients.claim();
+  })());
+});
+
 self.addEventListener('fetch', (e) => {
-  const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return; // audio streams straight from the network
-  const isData = u.pathname.includes('/data/s/');
-  if (isData && e.request.cache === 'reload') { // "save offline" pass from Settings
-    e.respondWith(fetch(e.request).then((r) => { const cl = r.clone(); caches.open(V).then((c) => c.put(u.pathname, cl)); return r; }).catch(() => caches.match(u.pathname)));
+  const req = e.request, u = new URL(req.url);
+  if (req.method !== 'GET' || u.origin !== location.origin) return; // recitations stream straight from the network
+  if (u.pathname.endsWith('/_audio')) { e.respondWith(savedAudio(req, u.searchParams.get('u'))); return; }
+  if (u.pathname.includes('/data/')) {
+    e.respondWith((async () => {
+      const d = await caches.open(DATA);
+      const hit = await d.match(u.pathname);
+      if (hit) return hit;
+      const r = await fetch(req);
+      if (r.ok) d.put(u.pathname, r.clone());
+      return r;
+    })());
     return;
   }
-  // cache first, then network (and remember it)
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || caches.match(u.pathname).then((h2) => h2 || fetch(e.request).then((r) => {
-    if (r.ok) { const cl = r.clone(); caches.open(V).then((c) => c.put(e.request, cl)); }
-    return r;
-  }))));
+  e.respondWith((async () => {
+    const s = await caches.open(SHELL);
+    const key = req.mode === 'navigate' ? 'index.html' : req;
+    const hit = await s.match(key, { ignoreSearch: true });
+    if (hit) return hit;
+    try { const r = await fetch(req); if (r.ok && req.mode !== 'navigate') s.put(req, r.clone()); return r; }
+    catch (err) { return (await s.match('index.html')) || Response.error(); }
+  })());
 });
+
+// Saved recitations, served in byte ranges so long surahs never sit in memory and seeking works.
+async function savedAudio(req, url) {
+  const hit = await (await caches.open('kalima-audio-v1')).match(url);
+  if (!hit) return fetch(url, { mode: 'cors' });
+  const blob = await hit.blob(), size = blob.size;
+  const range = req.headers.get('range');
+  const base = { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes' };
+  if (!range) return new Response(blob, { status: 200, headers: { ...base, 'Content-Length': String(size) } });
+  const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
+  let start = m[1] ? +m[1] : 0, end = m[2] ? +m[2] : size - 1;
+  if (!m[1] && m[2]) { start = Math.max(0, size - +m[2]); end = size - 1; }
+  end = Math.min(end, size - 1);
+  if (start >= size || start > end) return new Response(null, { status: 416, headers: { ...base, 'Content-Range': `bytes */${size}` } });
+  return new Response(blob.slice(start, end + 1), { status: 206, headers: { ...base, 'Content-Length': String(end - start + 1), 'Content-Range': `bytes ${start}-${end}/${size}` } });
+}

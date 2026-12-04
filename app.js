@@ -3,6 +3,7 @@
   'use strict';
   const $ = (s, el = document) => el.querySelector(s);
   const app = $('#app'), player = $('#player'), sheetRoot = $('#sheet-root');
+  const wordPlayer = new Audio(); wordPlayer.preload = 'auto';
 
   /* ---------------- icons ---------------- */
   const I = {
@@ -11,46 +12,57 @@
     gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.2-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5z"/></svg>',
     pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>',
-    stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    prev: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5.8v12.4a.8.8 0 0 1-1.2.7L9.6 12.7a.8.8 0 0 1 0-1.4l9.2-6.2a.8.8 0 0 1 1.2.7z"/></svg>',
+    fwd: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5.8v12.4a.8.8 0 0 0 1.2.7l9.2-6.2a.8.8 0 0 0 0-1.4L5.2 5.1A.8.8 0 0 0 4 5.8z"/></svg>',
     mark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></svg>',
     marked: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
     spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/></svg>',
-    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
     replay: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>',
-    speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
+    speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
   };
 
   /* ---------------- storage ---------------- */
   const KEY = 'kalima.v1';
-  const defaults = { last: null, bookmarks: [], days: {}, seen: {}, words: 0, settings: { reciter: 'Alafasy_128kbps', autoWord: true, translit: true, arsize: 1 } };
+  const defaults = { last: null, bookmarks: [], days: {}, seen: {}, words: 0, dl: {}, textSaved: false,
+    settings: { reciter: 7, autoWord: true, translit: true, arsize: 1, continueNext: true, follow: true } };
   let S;
   try { S = Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY) || '{}')); S.settings = Object.assign({}, defaults.settings, S.settings || {}); }
   catch (e) { S = JSON.parse(JSON.stringify(defaults)); }
+  if (typeof S.settings.reciter !== 'number') S.settings.reciter = 7; // migrate from the first version
+  S.dl = S.dl || {};
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = () => dayKey(new Date());
   function streak() {
     let n = 0; const d = new Date();
     if (!S.days[today()]) d.setDate(d.getDate() - 1);
-    for (;;) { const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (S.days[k]) { n++; d.setDate(d.getDate() - 1); } else break; }
+    while (S.days[dayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
     return n;
   }
   function applySettings() { document.documentElement.style.setProperty('--arsize', S.settings.arsize); }
   applySettings();
 
-  const RECITERS = [
-    ['Alafasy_128kbps', 'Mishary Alafasy'], ['Husary_128kbps', 'Mahmoud Al-Husary'], ['Minshawy_Murattal_128kbps', 'Al-Minshawi'],
-    ['Abdul_Basit_Murattal_192kbps', 'Abdul Basit'], ['Abdurrahmaan_As-Sudais_192kbps', 'As-Sudais'], ['Maher_AlMuaiqly_64kbps', 'Maher Al-Muaiqly'], ['Saood_ash-Shuraym_128kbps', 'Ash-Shuraym']
-  ];
+  const RECITERS = [[7, 'Mishary Alafasy'], [6, 'Mahmoud Al-Husary'], [9, 'Al-Minshawi'], [2, 'Abdul Basit (Murattal)'], [1, 'Abdul Basit (Mujawwad)'],
+    [3, 'As-Sudais'], [10, 'Ash-Shuraym'], [4, 'Abu Bakr Ash-Shatri'], [5, 'Hani Ar-Rifai'], [97, 'Yasser Ad-Dossari'], [161, 'Khalifa Al-Tunaiji']];
+  const reciterName = (r) => (RECITERS.find((x) => x[0] === r) || [0, ''])[1];
   const pad = (n, l = 3) => String(n).padStart(l, '0');
-  const ayahAudio = (s, a) => `https://everyayah.com/data/${S.settings.reciter}/${pad(s)}${pad(a)}.mp3`;
+  const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+  const arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
+  const ayahMark = (a) => `<span class="am">۝${arNum(a)}</span>`;
   const wordAudio = (s, a, w) => `https://audio.qurancdn.com/wbw/${pad(s)}_${pad(a)}_${pad(w)}.mp3`;
+  const mb = (b) => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
 
   /* ---------------- data ---------------- */
-  let INDEX = [], ROOTS = {};
-  const cache = {};
+  let INDEX = [], ROOTS = {}, SIZES = {};
+  const cache = {}, tcache = {};
   async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }
-  async function surah(n) { if (!cache[n]) cache[n] = getJSON(`data/s/${n}.json`); return cache[n]; }
+  async function surah(n) { if (!cache[n]) cache[n] = getJSON(`data/s/${n}.json`).catch((e) => { delete cache[n]; throw e; }); return cache[n]; }
+  async function timing(r, s) { const k = r + ':' + s; if (!tcache[k]) tcache[k] = getJSON(`data/t/${r}/${s}.json`).catch((e) => { delete tcache[k]; throw e; }); return tcache[k]; }
   const meta = (n) => INDEX[n - 1];
 
   /* ---------------- helpers ---------------- */
@@ -63,7 +75,8 @@
     return words.map((w) => SOFT.has(w.toLowerCase()) ? `<i>${esc(w)}</i>` : esc(w)).join(' ');
   }
   const rootLetters = (r) => [...r].join(' ');
-  function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
+  let toastT = 0;
+  function toast(msg) { const old = $('.toast'); if (old) old.remove(); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2600); }
   const isBm = (s, a) => S.bookmarks.includes(`${s}:${a}`);
   function toggleBm(s, a) {
     const k = `${s}:${a}`, i = S.bookmarks.indexOf(k);
@@ -72,17 +85,194 @@
   }
   const standalone = () => window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function persist() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} }
 
-  /* ---------------- audio ---------------- */
-  let audioState = null; // {kind:'seq', s, a, end} | {kind:'one'}
-  function playUrl(url, onend) {
-    player.onended = null; player.onerror = null;
-    player.src = url; player.currentTime = 0;
-    const p = player.play(); if (p && p.catch) p.catch(() => {});
-    player.onended = onend || null;
-    player.onerror = () => { toast('Audio needs an internet connection'); if (onend) stopAudio(); };
+  /* ================= offline audio store ================= */
+  const AUDIO_CACHE = 'kalima-audio-v1';
+  const dlKey = (r, s) => r + ':' + s;
+  const isSaved = (r, s) => !!S.dl[dlKey(r, s)];
+  const DL = { queue: [], cur: null, listeners: new Set(), progress: {} };
+  const emitDL = () => DL.listeners.forEach((f) => { try { f(); } catch (e) {} });
+  function queueDownload(r, s) {
+    if (isSaved(r, s) || DL.queue.some((q) => q.r === r && q.s === s) || (DL.cur && DL.cur.r === r && DL.cur.s === s)) return;
+    DL.queue.push({ r, s }); persist(); emitDL(); pump();
   }
-  function stopAudio() { player.pause(); player.onended = null; audioState = null; document.querySelectorAll('.ayah.playing').forEach((e) => e.classList.remove('playing')); const f = $('.floating'); if (f) f.remove(); }
+  function cancelDownloads(onlyKey) {
+    DL.queue = onlyKey ? DL.queue.filter((q) => dlKey(q.r, q.s) !== onlyKey) : [];
+    if (DL.cur && (!onlyKey || dlKey(DL.cur.r, DL.cur.s) === onlyKey)) DL.cur.ctrl.abort();
+    emitDL();
+  }
+  async function pump() {
+    if (DL.cur || !DL.queue.length) return;
+    const job = DL.queue.shift(); job.ctrl = new AbortController(); DL.cur = job; DL.progress[dlKey(job.r, job.s)] = 0; emitDL();
+    try {
+      const t = await timing(job.r, job.s);
+      // keep the text and timings for this surah offline too
+      try { await Promise.all([fetch(`data/t/${job.r}/${job.s}.json`), fetch(`data/s/${job.s}.json`)]); } catch (e) {}
+      const res = await fetch(t.u, { signal: job.ctrl.signal, mode: 'cors' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const total = +res.headers.get('content-length') || (SIZES[job.r] || [])[job.s - 1] || 0;
+      // stream straight into storage (no big file held in memory); count bytes on a second branch for progress
+      const [toCache, toCount] = res.body.tee();
+      const c = await caches.open(AUDIO_CACHE);
+      const putting = c.put(t.u, new Response(toCache, { headers: { 'Content-Type': 'audio/mpeg', ...(total ? { 'Content-Length': String(total) } : {}) } }));
+      const reader = toCount.getReader(); let got = 0, lastEmit = 0;
+      for (;;) {
+        const { done, value } = await reader.read(); if (done) break;
+        got += value.length;
+        if (total && performance.now() - lastEmit > 250) { DL.progress[dlKey(job.r, job.s)] = Math.min(0.99, got / total); emitDL(); lastEmit = performance.now(); }
+      }
+      await putting;
+      const blob = { size: got };
+      S.dl[dlKey(job.r, job.s)] = blob.size; save();
+      if (P.loadedKey === dlKey(job.r, job.s) && !playing()) P.loadedKey = null; // switch to the saved copy next time
+    } catch (e) {
+      if (e.name !== 'AbortError') { toast(navigator.onLine ? `Couldn't save ${meta(job.s).en}. Try again.` : 'Downloads need an internet connection'); DL.queue = []; }
+    }
+    delete DL.progress[dlKey(job.r, job.s)]; DL.cur = null; emitDL(); pump();
+  }
+  async function removeDownload(r, s) {
+    try { const t = await timing(r, s); const c = await caches.open(AUDIO_CACHE); await c.delete(t.u); } catch (e) {}
+    delete S.dl[dlKey(r, s)]; save(); if (P.r === r && P.s === s) P.loadedKey = null; emitDL();
+  }
+  // reconcile the saved list with what is really in the cache (storage can be cleared by iOS)
+  async function verifyDownloads() {
+    try {
+      const c = await caches.open(AUDIO_CACHE), keys = new Set((await c.keys()).map((q) => q.url));
+      let changed = false;
+      for (const k of Object.keys(S.dl)) { const [r, s] = k.split(':').map(Number); try { const t = await timing(r, s); if (!keys.has(t.u)) { delete S.dl[k]; changed = true; } } catch (e) {} }
+      if (changed) { save(); emitDL(); }
+    } catch (e) {}
+  }
+
+  /* ================= player ================= */
+  // One long file per surah + exact timings for every ayah and word.
+  const P = { r: 0, s: 0, t: null, src: '', blobUrl: '', loadedKey: null, mode: null, stopAt: null, a: 0, w: 0, listeners: new Set(), pendingSeek: null, raf: 0 };
+  const emitP = () => P.listeners.forEach((f) => { try { f(); } catch (e) {} });
+  const playing = () => !player.paused && !player.ended;
+
+  // iOS only allows audio that starts inside a tap; unlock the element on the first touch.
+  const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+  let unlocked = false;
+  function unlock() {
+    if (unlocked) return; unlocked = true;
+    [player, wordPlayer].forEach((el) => { if (!el.src) { el.src = SILENT; const p = el.play(); if (p && p.catch) p.catch(() => {}); } });
+  }
+  addEventListener('touchend', unlock, { capture: true, once: true });
+  addEventListener('click', unlock, { capture: true, once: true });
+
+  async function prepare(s) {
+    const r = S.settings.reciter, key = dlKey(r, s);
+    if (P.loadedKey === key) return;
+    const t = await timing(r, s);
+    let src = t.u;
+    if (isSaved(r, s)) {
+      try {
+        const hit = await (await caches.open(AUDIO_CACHE)).match(t.u);
+        if (!hit) { delete S.dl[key]; save(); }
+        else if (navigator.serviceWorker && navigator.serviceWorker.controller) src = new URL('_audio?u=' + encodeURIComponent(t.u), location.href).href;
+        else { const b = await hit.blob(); if (P.blobUrl) URL.revokeObjectURL(P.blobUrl); P.blobUrl = URL.createObjectURL(b); src = P.blobUrl; }
+      } catch (e) {}
+    }
+    if (player.src !== src) { player.src = src; player.load(); }
+    Object.assign(P, { r, s, t, src, loadedKey: key, a: 0, w: 0 });
+  }
+  function seekTo(ms) {
+    const go = () => { try { player.currentTime = ms / 1000; } catch (e) {} };
+    if (player.readyState >= 1) go(); else { P.pendingSeek = ms; player.addEventListener('loadedmetadata', function f() { player.removeEventListener('loadedmetadata', f); if (P.pendingSeek != null) { try { player.currentTime = P.pendingSeek / 1000; } catch (e) {} P.pendingSeek = null; } }); }
+  }
+  function startPlay() { const p = player.play(); if (p && p.catch) p.catch((e) => { if (e.name === 'NotAllowedError') toast('Tap play again to start'); }); tick(); }
+  async function playSurah(s, a = 1) {
+    wordPlayer.pause();
+    try { await prepare(s); } catch (e) { toast('Recitation needs internet, or save this surah offline first'); return; }
+    P.mode = 'surah'; P.stopAt = null;
+    seekTo(a <= 1 ? 0 : P.t.v[a - 1][0]); startPlay(); setMeta(); emitP();
+  }
+  async function playAyah(s, a) {
+    wordPlayer.pause();
+    try { await prepare(s); } catch (e) { toast('Recitation needs internet, or save this surah offline first'); return; }
+    const v = P.t.v[a - 1]; P.mode = 'ayah'; P.stopAt = v[1];
+    seekTo(v[0]); startPlay(); setMeta(); emitP();
+  }
+  async function playWord(s, a, w) {
+    if (P.mode === 'surah' && playing()) return; // don't talk over a recitation
+    const r = S.settings.reciter;
+    if (isSaved(r, s)) { // offline: cut the word out of the saved surah recitation
+      try { await prepare(s); const seg = (P.t.v[a - 1][2] || []).find((g) => g[0] === w); if (seg) { P.mode = 'clip'; P.stopAt = seg[2]; seekTo(seg[1]); startPlay(); return; } } catch (e) {}
+    }
+    if (!navigator.onLine) return;
+    player.pause(); wordPlayer.src = wordAudio(s, a, w); const p = wordPlayer.play(); if (p && p.catch) p.catch(() => {});
+  }
+  function pause() { player.pause(); emitP(); }
+  function resume() { if (P.t) { startPlay(); emitP(); } }
+  function stop() { player.pause(); wordPlayer.pause(); P.mode = null; P.stopAt = null; emitP(); }
+  function stepAyah(d) {
+    if (!P.t) return; const a = Math.max(1, Math.min(P.t.v.length, (P.a || 1) + d));
+    if (P.mode === 'surah') { seekTo(P.t.v[a - 1][0]); if (player.paused) startPlay(); } else playAyah(P.s, a);
+  }
+  function locate(ms) {
+    const v = P.t.v; let lo = 0, hi = v.length - 1, a = 0;
+    if (ms < v[0][0]) return [0, 0];
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (v[m][0] <= ms) { a = m; lo = m + 1; } else hi = m - 1; }
+    let w = 0; for (const g of v[a][2]) { if (ms >= g[1] && ms < g[2]) { w = g[0]; break; } }
+    return [a + 1, w];
+  }
+  function onTime() {
+    if (!P.t) return;
+    const ms = player.currentTime * 1000;
+    if (P.stopAt != null && ms >= P.stopAt) { player.pause(); P.stopAt = null; const was = P.mode; P.mode = null; if (was !== 'clip') emitP(); return; }
+    if (P.mode === 'clip') return;
+    const [a, w] = locate(ms);
+    if (a !== P.a || w !== P.w) { const ayahChanged = a !== P.a; P.a = a; P.w = w; if (ayahChanged) setMeta(); emitP(); }
+  }
+  function tick() { cancelAnimationFrame(P.raf); const f = () => { onTime(); if (!player.paused) P.raf = requestAnimationFrame(f); }; P.raf = requestAnimationFrame(f); }
+  player.addEventListener('timeupdate', onTime); // keeps working with the screen locked
+  player.addEventListener('play', () => { tick(); emitP(); });
+  player.addEventListener('pause', emitP);
+  player.addEventListener('ended', () => {
+    if (P.mode === 'surah' && S.settings.continueNext && P.s < 114) { playSurah(P.s + 1, 1); return; }
+    P.mode = null; emitP();
+  });
+  player.addEventListener('error', () => {
+    if (!player.src || player.src.startsWith('data:')) return;
+    if (P.mode) toast(navigator.onLine ? 'Couldn\'t load the recitation' : 'Offline: save this surah to listen without internet');
+    P.mode = null; P.loadedKey = null; emitP();
+  });
+  function setMeta() {
+    if (!('mediaSession' in navigator) || !P.s) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: `${meta(P.s).en}${P.a ? ' · ' + P.s + ':' + P.a : ''}`, artist: reciterName(P.r), album: 'Kalima', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+    } catch (e) {}
+  }
+  if ('mediaSession' in navigator) {
+    const h = (k, f) => { try { navigator.mediaSession.setActionHandler(k, f); } catch (e) {} };
+    h('play', resume); h('pause', pause); h('stop', stop);
+    h('previoustrack', () => stepAyah(-1)); h('nexttrack', () => stepAyah(1));
+    h('seekto', (d) => { if (d.seekTime != null) player.currentTime = d.seekTime; });
+  }
+
+  /* ---------------- mini player (shows whenever a surah is playing) ---------------- */
+  const mini = document.createElement('div'); mini.className = 'mini-player'; mini.hidden = true;
+  mini.innerHTML = `<div class="mp-bar"><i></i></div><button class="mp-info" id="mp-go"><span class="mp-t"></span><span class="mp-s"></span></button>
+    <button class="mp-b" id="mp-prev" aria-label="Previous ayah">${I.prev}</button><button class="mp-b main" id="mp-pp" aria-label="Play or pause">${I.pause}</button>
+    <button class="mp-b" id="mp-next" aria-label="Next ayah">${I.fwd}</button><button class="mp-b" id="mp-x" aria-label="Stop">${I.close}</button>`;
+  document.body.appendChild(mini);
+  $('#mp-prev', mini).onclick = () => stepAyah(-1);
+  $('#mp-next', mini).onclick = () => stepAyah(1);
+  $('#mp-pp', mini).onclick = () => playing() ? pause() : resume();
+  $('#mp-x', mini).onclick = stop;
+  $('#mp-go', mini).onclick = () => { if (P.s) go(`#/s/${P.s}/${P.a || 1}`); };
+  let inExplore = false;
+  function renderMini() {
+    const show = P.mode === 'surah' && !inExplore;
+    mini.hidden = !show; document.body.classList.toggle('has-mini', show);
+    if (!show) return;
+    $('.mp-t', mini).textContent = `${meta(P.s).en} · ${P.s}:${P.a || 1}`;
+    $('.mp-s', mini).textContent = reciterName(P.r) + (isSaved(P.r, P.s) ? ' · offline' : '');
+    $('#mp-pp', mini).innerHTML = playing() ? I.pause : I.play;
+  }
+  P.listeners.add(renderMini);
+  setInterval(() => { if (!mini.hidden && player.duration) $('.mp-bar i', mini).style.width = (player.currentTime / player.duration * 100) + '%'; }, 500);
 
   /* ---------------- sky ---------------- */
   (function sky() {
@@ -95,7 +285,7 @@
     let last = 0;
     function draw(t) {
       requestAnimationFrame(draw);
-      if (document.hidden || t - last < 50) return; last = t;
+      if (document.hidden || t - last < 66) return; last = t;
       const g = ctx.createRadialGradient(w * 0.5, h * 0.05, 0, w * 0.5, h * 0.05, h);
       g.addColorStop(0, '#13204f'); g.addColorStop(0.55, '#080e27'); g.addColorStop(1, '#05081a');
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
@@ -109,7 +299,9 @@
   function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
   async function route() {
     if (cleanup) { cleanup(); cleanup = null; }
+    sheetRoot.innerHTML = '';
     const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+    inExplore = parts[0] === 'a'; renderMini();
     window.scrollTo(0, 0);
     try {
       if (parts[0] === 's' && meta(+parts[1])) await renderSurah(+parts[1], +parts[2] || 0);
@@ -117,7 +309,8 @@
       else renderHome();
     } catch (e) {
       console.error(e);
-      app.innerHTML = `<section class="view"><div class="empty">This surah isn't downloaded yet and you're offline.<br><br><button class="pill" onclick="history.back()">Go back</button></div></section>`;
+      app.innerHTML = `<section class="view"><div class="empty">This surah isn't saved on your phone yet and you're offline.<br><br><button class="pill" id="eb">Go back</button></div></section>`;
+      $('#eb').onclick = () => go('#/');
     }
   }
   addEventListener('hashchange', route);
@@ -125,20 +318,17 @@
   /* ---------------- home ---------------- */
   let homeTab = 'surahs', homeQuery = '';
   function renderHome() {
-    stopAudio();
     const last = S.last;
     let cont = '';
-    if (last && meta(last.s)) {
-      cont = `<button class="card" id="cont"><div class="label">Continue</div><div class="meta">${esc(meta(last.s).en)} · ${last.s}:${last.a}</div><div class="ar" id="cont-ar"></div></button>`;
-    }
-    const install = (!standalone() && isIOS) ? `<div class="install">To install: tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>. It will open full-screen and work offline.</div>` : '';
+    if (last && meta(last.s)) cont = `<button class="card" id="cont"><div class="label">Continue</div><div class="meta">${esc(meta(last.s).en)} · ${last.s}:${last.a}</div><div class="ar" id="cont-ar"></div></button>`;
+    const install = (!standalone() && isIOS) ? `<div class="install">To install: tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>. Open Kalima from your Home Screen and save surahs there; Safari and the Home Screen app keep separate storage.</div>` : '';
     app.innerHTML = `<section class="view">
-      <div class="bar"><span style="width:40px"></span><span></span><button class="icon-btn" id="gear" aria-label="Settings">${I.gear}</button></div>
+      <div class="bar plain"><span style="width:40px"></span><span></span><button class="icon-btn" id="gear" aria-label="Settings">${I.gear}</button></div>
       <div class="hero"><div class="orb"></div><h1>Kalima<span>كلمة</span></h1><p>Sit with every word.</p>
-        <div class="stats"><span class="stat"><b>${streak()}</b> day streak</span><span class="stat"><b>${S.words}</b> words explored</span></div></div>
+        <div class="stats"><span class="stat"><b>${streak()}</b> day streak</span><span class="stat"><b>${S.words.toLocaleString()}</b> ${S.words === 1 ? 'word' : 'words'} explored</span></div></div>
       ${cont}${install}
-      <label class="search">${I.search}<input id="q" type="search" placeholder="Surah name, number, or 2:255" value="${esc(homeQuery)}" autocomplete="off"></label>
-      <div class="tabs"><button class="tab ${homeTab === 'surahs' ? 'on' : ''}" data-t="surahs">Surahs</button><button class="tab ${homeTab === 'marks' ? 'on' : ''}" data-t="marks">Bookmarks · ${S.bookmarks.length}</button></div>
+      <label class="search">${I.search}<input id="q" type="search" placeholder="Surah name, number, or 2:255" value="${esc(homeQuery)}" autocomplete="off" enterkeyhint="go"></label>
+      <div class="tabs"><button class="tab ${homeTab === 'surahs' ? 'on' : ''}" data-t="surahs">Surahs</button><button class="tab ${homeTab === 'marks' ? 'on' : ''}" data-t="marks">Bookmarks · ${S.bookmarks.length}</button><button class="tab ${homeTab === 'saved' ? 'on' : ''}" data-t="saved">Offline audio</button></div>
       <div class="list" id="list"></div></section>`;
     if (last && meta(last.s)) {
       $('#cont').onclick = () => go(`#/a/${last.s}/${last.a}`);
@@ -147,29 +337,36 @@
     $('#gear').onclick = openSettings;
     document.querySelectorAll('.tab').forEach((b) => b.onclick = () => { homeTab = b.dataset.t; renderHome(); });
     const q = $('#q'); q.oninput = () => { homeQuery = q.value; fillList(); };
-    q.onkeydown = (e) => { if (e.key === 'Enter') { const r = $('#list .row'); if (r) r.click(); } };
+    q.onkeydown = (e) => { if (e.key === 'Enter') { const r = $('#list .row'); if (r) { q.blur(); r.click(); } } };
     fillList();
   }
+  DL.listeners.add(() => { if (homeTab === 'saved' && $('#list') && !location.hash.replace(/^#\/?/, '')) fillList(); });
   function fillList() {
     const list = $('#list'); if (!list) return;
     const q = homeQuery.trim().toLowerCase();
     let html = '';
     const m = q.match(/^(\d{1,3})\s*[:.\s]\s*(\d{1,3})$/);
     if (m && meta(+m[1]) && +m[2] >= 1 && +m[2] <= meta(+m[1]).c) html += row(meta(+m[1]), `Go to ${m[1]}:${m[2]}`, `#/a/${m[1]}/${m[2]}`);
+    const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, ''), nq = norm(q);
+    const match = (c) => !q || String(c.n) === q || norm(c.en).includes(nq) || c.tr.toLowerCase().includes(q) || c.ar.includes(homeQuery.trim());
     if (homeTab === 'marks' && !m) {
       if (!S.bookmarks.length) html = '<div class="empty">Bookmark an ayah and it will wait for you here.</div>';
-      else S.bookmarks.forEach((k) => { const [s, a] = k.split(':').map(Number); const mm = meta(s); if (mm && (!q || mm.en.toLowerCase().includes(q))) html += row(mm, `Ayah ${a}`, `#/a/${s}/${a}`, k); });
+      else S.bookmarks.forEach((k) => { const [s, a] = k.split(':').map(Number); const mm = meta(s); if (mm && match(mm)) html += row(mm, `Ayah ${a}`, `#/a/${s}/${a}`); });
+    } else if (homeTab === 'saved' && !m) {
+      const r = S.settings.reciter, saved = INDEX.filter((c) => isSaved(r, c.n) && match(c));
+      const busy = [DL.cur, ...DL.queue].filter(Boolean).filter((j) => j.r === r);
+      busy.forEach((j) => { const c = meta(j.s), p = DL.progress[dlKey(j.r, j.s)]; html += row(c, p != null ? `Saving… ${Math.round(p * 100)}%` : 'Waiting to save…', `#/s/${c.n}`); });
+      saved.forEach((c) => { html += row(c, `${reciterName(r)} · ${mb(S.dl[dlKey(r, c.n)])}`, `#/s/${c.n}`); });
+      if (!html) html = `<div class="empty">No surahs saved for ${esc(reciterName(r))} yet.<br>Open a surah and tap <b>Save offline</b>.</div>`;
     } else {
-      const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
-      const nq = norm(q);
-      INDEX.forEach((c) => { if (!q || String(c.n) === q || norm(c.en).includes(nq) || c.tr.toLowerCase().includes(q) || c.ar.includes(homeQuery.trim())) html += row(c, `${c.tr} · ${c.c} ayahs · ${c.pl === 'makkah' ? 'Makki' : 'Madani'}`, `#/s/${c.n}`); });
+      INDEX.forEach((c) => { if (match(c)) html += row(c, `${c.tr} · ${c.c} ayahs · ${c.pl === 'makkah' ? 'Makki' : 'Madani'}`, `#/s/${c.n}`, isSaved(S.settings.reciter, c.n)); });
       if (!html) html = '<div class="empty">No surah matches that.</div>';
     }
     list.innerHTML = html;
     list.querySelectorAll('.row').forEach((r) => r.onclick = () => go(r.dataset.h));
   }
-  function row(c, sub, h, numText) {
-    return `<button class="row" data-h="${h}"><span class="num">${numText ? '' : c.n}</span><span class="mid"><div class="en">${esc(c.en)}</div><div class="sub">${esc(sub)}</div></span><span class="ar">${esc(c.ar)}</span></button>`;
+  function row(c, sub, h, saved) {
+    return `<button class="row" data-h="${h}"><span class="num">${c.n}</span><span class="mid"><div class="en">${esc(c.en)}${saved ? `<span class="saved-dot" title="Saved offline">${I.check}</span>` : ''}</div><div class="sub">${esc(sub)}</div></span><span class="ar">${esc(c.ar)}</span></button>`;
   }
 
   /* ---------------- surah ---------------- */
@@ -178,102 +375,132 @@
     const bism = (n !== 1 && n !== 9) ? `<div class="bism">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>` : '';
     const ayahs = d.v.map((v, i) => {
       const a = i + 1;
-      return `<div class="ayah" id="ay${a}" data-a="${a}" role="button">
+      return `<div class="ayah" id="ay${a}" data-a="${a}">
         <div class="top"><span class="key">${n}:${a}</span><span class="acts">
-          <button data-act="play" aria-label="Play">${I.play}</button>
+          <button data-act="play" aria-label="Play from this ayah">${I.play}</button>
           <button data-act="mark" class="${isBm(n, a) ? 'on' : ''}" aria-label="Bookmark">${isBm(n, a) ? I.marked : I.mark}</button>
           <button data-act="explore" aria-label="Explore words">${I.spark}</button></span></div>
-        <div class="ar">${v.w.map((w) => esc(w[0])).join(' ')}<span class="ayah-mark">${a}</span></div>
+        <div class="ar">${v.w.map((w, j) => `<span class="sw" data-w="${j + 1}">${esc(w[0])}</span>`).join(' ')} ${ayahMark(a)}</div>
         <div class="en">${esc(v.t)}</div></div>`;
     }).join('');
-    app.innerHTML = `<section class="view">
-      <div class="bar solid"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button><div class="bar-title"><div class="t">${esc(c.en)}</div></div><button class="icon-btn" id="playall" aria-label="Play surah">${I.play}</button></div>
-      <div class="surah-head"><div class="ar">${esc(c.ar)}</div><div class="en">${esc(c.tr)}</div><div class="sub">${c.c} ayahs · ${c.pl === 'makkah' ? 'Makki' : 'Madani'} · Juz ${c.j}</div></div>
-      ${bism}<div>${ayahs}</div>
-      <div style="display:flex;justify-content:space-between;margin-top:20px">
-        ${n > 1 ? `<button class="pill" onclick="location.hash='#/s/${n - 1}'">${I.back} ${esc(meta(n - 1).en)}</button>` : '<span></span>'}
-        ${n < 114 ? `<button class="pill" onclick="location.hash='#/s/${n + 1}'">${esc(meta(n + 1).en)} ${I.next}</button>` : '<span></span>'}
+    app.innerHTML = `<section class="view surah-view">
+      <div class="bar solid"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button><div class="bar-title"><div class="t">${esc(c.en)}</div></div><button class="icon-btn" id="gear" aria-label="Settings">${I.gear}</button></div>
+      <div class="surah-head"><div class="ar">${esc(c.ar)}</div><div class="en">${esc(c.tr)}</div><div class="sub">${c.c} ayahs · ${c.pl === 'makkah' ? 'Makki' : 'Madani'} · Juz ${c.j}</div>
+        <div class="head-actions"><button class="pill primary" id="playall">${I.play}<span>Play surah</span></button><button class="pill" id="dl"></button></div>
+        <div class="reciter-line" id="recl"></div></div>
+      ${bism}<div id="ayahs">${ayahs}</div>
+      <div class="pager">
+        ${n > 1 ? `<button class="pill" data-go="#/s/${n - 1}">${I.back} ${esc(meta(n - 1).en)}</button>` : '<span></span>'}
+        ${n < 114 ? `<button class="pill" data-go="#/s/${n + 1}">${esc(meta(n + 1).en)} ${I.next}</button>` : '<span></span>'}
       </div></section>`;
     $('#back').onclick = () => go('#/');
-    $('#playall').onclick = () => playSequence(n, focus || 1);
+    $('#gear').onclick = openSettings;
+    app.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
+    const r = () => S.settings.reciter;
+    const playAll = $('#playall'), dlBtn = $('#dl');
+    const isThis = () => P.mode === 'surah' && P.s === n && P.r === r();
+    playAll.onclick = () => { if (isThis()) { playing() ? pause() : resume(); } else playSurah(n, 1); };
+    dlBtn.onclick = () => {
+      const k = dlKey(r(), n);
+      if (isSaved(r(), n)) { if (confirm(`Remove the saved recitation of ${c.en} (${mb(S.dl[k])})?`)) removeDownload(r(), n); }
+      else if (DL.progress[k] != null || DL.queue.some((q) => dlKey(q.r, q.s) === k)) cancelDownloads(k);
+      else queueDownload(r(), n);
+    };
+    function paintHead() {
+      const k = dlKey(r(), n), p = DL.progress[k], queued = DL.queue.some((q) => dlKey(q.r, q.s) === k);
+      const size = (SIZES[r()] || [])[n - 1];
+      if (isSaved(r(), n)) { dlBtn.innerHTML = `${I.check}<span>Saved offline</span>`; dlBtn.className = 'pill saved'; }
+      else if (p != null) { dlBtn.innerHTML = `<span class="ring" style="--p:${p}"></span><span>${Math.round(p * 100)}% · Cancel</span>`; dlBtn.className = 'pill'; }
+      else if (queued) { dlBtn.innerHTML = `<span>Waiting… · Cancel</span>`; dlBtn.className = 'pill'; }
+      else { dlBtn.innerHTML = `${I.down}<span>Save offline${size ? ' · ' + mb(size) : ''}</span>`; dlBtn.className = 'pill'; }
+      playAll.innerHTML = isThis() && playing() ? `${I.pause}<span>Pause</span>` : isThis() ? `${I.play}<span>Resume</span>` : `${I.play}<span>Play surah</span>`;
+      $('#recl').textContent = `Recited by ${reciterName(r())}${isSaved(r(), n) ? ' · plays offline' : ''}`;
+    }
+    paintHead();
     app.querySelectorAll('.ayah').forEach((el) => {
       el.onclick = (e) => {
         const a = +el.dataset.a, b = e.target.closest('button');
-        if (b && b.dataset.act === 'play') { playSequence(n, a, a); return; }
+        if (b && b.dataset.act === 'play') { if (isThis() && P.a === a) { playing() ? pause() : resume(); } else playSurah(n, a); return; }
         if (b && b.dataset.act === 'mark') { const on = toggleBm(n, a); b.classList.toggle('on', on); b.innerHTML = on ? I.marked : I.mark; return; }
         go(`#/a/${n}/${a}`);
       };
     });
+    // follow the recitation: light up the ayah and the word being recited
+    let litA = 0, litW = null, userScrollAt = 0;
+    const onScroll = () => { userScrollAt = Date.now(); };
+    addEventListener('touchmove', onScroll, { passive: true });
+    function follow() {
+      paintHead();
+      const on = P.s === n && P.r === r() && (P.mode === 'surah' || P.mode === 'ayah');
+      const a = on ? P.a : 0;
+      if (a !== litA) {
+        const old = $('#ay' + litA); if (old) { old.classList.remove('playing'); old.querySelectorAll('.btn-on').forEach((x) => x.classList.remove('btn-on')); }
+        litA = a; const el = $('#ay' + a);
+        if (el) { el.classList.add('playing'); if (S.settings.follow && Date.now() - userScrollAt > 5000) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      }
+      app.querySelectorAll('.ayah [data-act="play"]').forEach((b) => { const mine = on && +b.closest('.ayah').dataset.a === a && playing(); b.innerHTML = mine ? I.pause : I.play; b.classList.toggle('on', mine); });
+      if (litW) litW.classList.remove('lit');
+      litW = on && P.w ? app.querySelector(`#ay${a} .sw[data-w="${P.w}"]`) : null;
+      if (litW) litW.classList.add('lit');
+    }
+    P.listeners.add(follow); DL.listeners.add(paintHead);
+    follow();
+    prepareLater(n);
     if (focus) requestAnimationFrame(() => { const el = $('#ay' + focus); if (el) el.scrollIntoView({ block: 'center' }); });
-    cleanup = stopAudio;
+    cleanup = () => { P.listeners.delete(follow); DL.listeners.delete(paintHead); removeEventListener('touchmove', onScroll); };
   }
-  function playSequence(s, a, end) {
-    stopAudio();
-    const last = end || meta(s).c;
-    audioState = { kind: 'seq', s, a, end: last, paused: false };
-    let fl = document.createElement('div'); fl.className = 'floating';
-    fl.innerHTML = `<span id="fl-t"></span><button class="round" id="fl-pp" style="width:36px;height:36px">${I.pause}</button><button class="round" id="fl-x" style="width:36px;height:36px">${I.stop}</button>`;
-    document.body.appendChild(fl);
-    $('#fl-x').onclick = stopAudio;
-    $('#fl-pp').onclick = () => { if (player.paused) { player.play(); $('#fl-pp').innerHTML = I.pause; } else { player.pause(); $('#fl-pp').innerHTML = I.play; } };
-    const step = () => {
-      if (!audioState) return;
-      const cur = audioState.a;
-      document.querySelectorAll('.ayah.playing').forEach((e) => e.classList.remove('playing'));
-      const el = $('#ay' + cur); if (el) { el.classList.add('playing'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-      const t = $('#fl-t'); if (t) t.textContent = `${meta(s).en} ${s}:${cur}`;
-      playUrl(ayahAudio(s, cur), () => { if (!audioState) return; if (audioState.a >= audioState.end) { stopAudio(); return; } audioState.a++; step(); });
-    };
-    step();
-  }
+  // load timings ahead so that a tap starts sound immediately (iOS needs that)
+  function prepareLater(s) { if (!playing()) timing(S.settings.reciter, s).catch(() => {}); }
 
   /* ---------------- explore ---------------- */
   async function renderExplore(s, a) {
-    stopAudio();
     const c = meta(s), d = await surah(s), v = d.v[a - 1], W = v.w;
     S.last = { s, a }; save();
+    if (P.mode === 'ayah' || P.mode === 'clip') stop();
     let idx = -1, scene = null, mode = 'intro';
 
     app.innerHTML = `<section class="explore intro" id="ex">
       <div class="bar"><button class="icon-btn" id="back" aria-label="Back">${I.back}</button>
-        <div class="bar-title"><div class="label" style="color:var(--glow)">${esc(c.en)} ${s}:${a}</div></div>
+        <div class="bar-title"><div class="label" style="color:var(--glow)">${esc(c.en)} · ${s}:${a}</div></div>
         <button class="icon-btn" id="bm" aria-label="Bookmark">${isBm(s, a) ? I.marked : I.mark}</button></div>
       <div class="ex-top" id="top"><div class="label"><span id="wc">${W.length} words</span><span id="hint">tap a word</span></div>
-        <div class="ayah-words" id="aw">${W.map((w, i) => `<span class="w" data-i="${i}"><span class="a">${esc(w[0])}</span><span class="tick"></span><span class="n">${pad(i + 1, 2)}</span></span>`).join('')}<span class="end-mark">${a}</span></div></div>
+        <div class="ayah-words" id="aw">${W.map((w, i) => `<span class="w" data-i="${i}"><span class="a">${esc(w[0])}</span><span class="tick"></span><span class="n">${i + 1}</span></span>`).join('')}<span class="w end"><span class="a">${ayahMark(a)}</span></span></div></div>
       <div class="ex-stage" id="stage"><canvas id="cv"></canvas><div class="ex-info" id="info"></div></div>
       <div class="ex-controls" id="ctl"></div></section>`;
     const ex = $('#ex'), info = $('#info'), ctl = $('#ctl'), cv = $('#cv'), top = $('#top');
-    if (S.bookmarks.includes(`${s}:${a}`)) $('#bm').classList.add('on');
+    if (isBm(s, a)) $('#bm').classList.add('on');
     $('#back').onclick = () => go(`#/s/${s}/${a}`);
     $('#bm').onclick = () => { const on = toggleBm(s, a); $('#bm').innerHTML = on ? I.marked : I.mark; $('#bm').classList.toggle('on', on); };
-    app.querySelectorAll('.w').forEach((el) => el.onclick = () => selectWord(+el.dataset.i));
+    app.querySelectorAll('.w[data-i]').forEach((el) => el.onclick = () => selectWord(+el.dataset.i));
 
     function stopScene() { if (scene) { scene.stop(); scene = null; } }
+    const removeSummary = () => { const sm = $('.summary'); if (sm) sm.remove(); };
+    const ayahOn = () => P.mode === 'ayah' && P.s === s && P.a === a && playing();
+    function speakerBtn() { return `<button class="round" id="pa" aria-label="Play ayah">${ayahOn() ? I.pause : I.speaker}</button>`; }
+    function wireSpeaker() { const b = $('#pa'); if (b) b.onclick = () => { if (ayahOn()) stop(); else playAyah(s, a); }; }
 
     function intro() {
+      removeSummary();
       mode = 'intro'; idx = -1; stopScene();
-      const sm = $('.summary'); if (sm) sm.remove();
-      ex.className = 'explore intro';
+      ex.className = 'explore intro' + (W.length <= 12 && v.t.length < 160 ? ' short' : '');
       app.querySelectorAll('.w.on').forEach((e) => e.classList.remove('on'));
       $('#wc').textContent = `${W.length} words`; $('#hint').textContent = 'tap a word';
-      info.innerHTML = '';
+      info.innerHTML = `<div class="intro-tr">${esc(v.t)}</div>`;
       scene = Scenes.play(cv, { root: '', gloss: s + ':' + a, concepts: [], quiet: true });
-      ctl.innerHTML = `<button class="round" id="pa" aria-label="Play ayah">${I.speaker}</button>
-        <button class="pill primary" id="begin">Begin ${I.next}</button>
-        <button class="round" id="nx" aria-label="Next ayah">${I.next}</button>`;
-      $('#pa').onclick = () => playUrl(ayahAudio(s, a));
+      ctl.innerHTML = `${speakerBtn()}<button class="pill primary" id="begin">Begin ${I.next}</button><button class="round" id="nx" aria-label="Next ayah">${I.next}</button>`;
+      wireSpeaker();
       $('#begin').onclick = () => selectWord(0);
       $('#nx').onclick = nextAyah;
     }
 
     function selectWord(i) {
-      const sm = $('.summary'); if (sm) sm.remove();
+      removeSummary();
       if (i < 0) return intro();
       if (i >= W.length) return summary();
       const first = mode !== 'word';
       mode = 'word'; idx = i; stopScene();
       ex.className = 'explore exploring';
-      app.querySelectorAll('.w').forEach((e, j) => e.classList.toggle('on', j === i));
+      app.querySelectorAll('.w[data-i]').forEach((e, j) => e.classList.toggle('on', j === i));
       const on = app.querySelector(`.w[data-i="${i}"]`);
       if (on) { const tr = top.getBoundingClientRect(), r = on.getBoundingClientRect(); if (r.top < tr.top || r.bottom > tr.bottom) on.scrollIntoView({ block: 'nearest', behavior: first ? 'auto' : 'smooth' }); }
       $('#wc').textContent = `Word ${i + 1} of ${W.length}`; $('#hint').textContent = 'swipe for next';
@@ -281,37 +508,35 @@
       info.innerHTML = `<div class="gloss">${glossHTML(gl)}</div>
         ${S.settings.translit ? `<div class="translit">${esc(tl)}</div>` : ''}
         <div class="rootline">${R ? `<div class="rl"><span class="label">Root</span><span class="letters">${esc(rootLetters(root))}</span></div>
-          <div class="m">${esc(R.m)}</div><div class="cnt">Its root appears ${R.n.toLocaleString()} times in the Quran</div>`
+          <div class="m">${esc(R.m)}</div><div class="cnt">This root appears ${R.n.toLocaleString()} times in the Quran</div>`
           : `<div class="rl"><span class="label">No root</span></div><div class="m">a small word that joins and shapes the meaning around it</div>`}</div>`;
-      // start the scene after layout settles (canvas size depends on stage height)
       requestAnimationFrame(() => { if (mode === 'word' && idx === i) scene = Scenes.play(cv, { root, gloss: gl, concepts: R ? R.c : [], arabic: ar, translit: tl }); });
       ctl.innerHTML = `<button class="round" id="pv" aria-label="Previous word">${I.back}</button>
-        <div class="progress">${W.length <= 18 ? W.map((_, j) => `<span class="${j === i ? 'on' : j < i ? 'done' : ''}"></span>`).join('') : `<b class="label" style="color:var(--ink);direction:ltr">${i + 1} / ${W.length}</b>`}</div>
+        <div class="progress">${W.length <= 16 ? W.map((_, j) => `<span class="${j === i ? 'on' : j < i ? 'done' : ''}"></span>`).join('') : `<b class="count">${i + 1} / ${W.length}</b>`}</div>
         <button class="round" id="nx" aria-label="Next word">${I.next}</button>`;
       $('#pv').onclick = () => selectWord(idx - 1);
       $('#nx').onclick = () => selectWord(idx + 1);
-      if (S.settings.autoWord) playUrl(wordAudio(s, a, i + 1));
+      if (S.settings.autoWord) playWord(s, a, i + 1);
       const key = `${s}:${a}:${i}`;
       if (!S.seen[key]) { S.seen[key] = 1; S.words++; S.days[today()] = (S.days[today()] || 0) + 1; save(); }
     }
 
     function summary() {
+      removeSummary();
       mode = 'summary'; idx = W.length; stopScene();
-      ex.className = 'explore exploring';
-      app.querySelectorAll('.w').forEach((e) => e.classList.add('on'));
+      ex.className = 'explore exploring summary-mode';
+      app.querySelectorAll('.w[data-i]').forEach((e) => e.classList.add('on'));
       $('#wc').textContent = 'Word by word'; $('#hint').textContent = '';
       info.innerHTML = '';
       const sum = document.createElement('div'); sum.className = 'summary';
-      sum.innerHTML = `<div class="strip">${W.map((w, j) => `<div class="mini"><canvas data-j="${j}"></canvas><div class="a">${esc(w[0])}</div><div class="g">${esc(cleanGloss(w[1]))}</div></div>`).join('')}</div>
+      sum.innerHTML = `<div class="strip">${W.map((w, j) => `<button class="mini"><canvas data-j="${j}"></canvas><div class="a">${esc(w[0])}</div><div class="g">${esc(cleanGloss(w[1]))}</div></button>`).join('')}</div>
         <div class="full">${esc(v.t)}</div><div class="src">${esc(c.en)} ${s}:${a} · Saheeh International</div>`;
       $('#stage').appendChild(sum);
       sum.querySelectorAll('canvas').forEach((cn) => { const w = W[+cn.dataset.j], R = w[3] && ROOTS[w[3]]; Scenes.still(cn, { root: w[3], gloss: w[1], concepts: R ? R.c : [], arabic: w[0] }); });
-      sum.querySelectorAll('.mini').forEach((m, j) => m.onclick = () => { sum.remove(); selectWord(j); });
-      ctl.innerHTML = `<button class="round" id="rp" aria-label="Explore again">${I.replay}</button>
-        <button class="round" id="pa" aria-label="Play ayah">${I.speaker}</button>
-        <button class="pill primary" id="nx">Next ayah ${I.next}</button>`;
-      $('#rp').onclick = () => { sum.remove(); selectWord(0); };
-      $('#pa').onclick = () => playUrl(ayahAudio(s, a));
+      sum.querySelectorAll('.mini').forEach((m, j) => m.onclick = () => selectWord(j));
+      ctl.innerHTML = `<button class="round" id="rp" aria-label="Explore again">${I.replay}</button>${speakerBtn()}<button class="pill primary" id="nx">Next ayah ${I.next}</button>`;
+      wireSpeaker();
+      $('#rp').onclick = () => selectWord(0);
       $('#nx').onclick = nextAyah;
     }
 
@@ -321,49 +546,101 @@
       else go('#/');
     }
 
-    // swipe: in an RTL text, swiping right-to-left feels like "next"; accept both directions as intuitive
+    // light up words while the ayah is being recited
+    let lit = null;
+    const onP = () => {
+      const b = $('#pa'); if (b) b.innerHTML = ayahOn() ? I.pause : I.speaker;
+      if (lit) lit.classList.remove('lit');
+      lit = (P.mode === 'ayah' && P.s === s && P.a === a && P.w) ? app.querySelector(`.w[data-i="${P.w - 1}"]`) : null;
+      if (lit) lit.classList.add('lit');
+    };
+    P.listeners.add(onP);
+
     let sx = 0, sy = 0;
     const stage = $('#stage');
     stage.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
     stage.addEventListener('touchend', (e) => {
       const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-      if (Math.abs(dx) < 50 || Math.abs(dy) > Math.abs(dx)) return;
-      if (mode === 'summary') return;
+      if (Math.abs(dx) < 50 || Math.abs(dy) > Math.abs(dx) || mode === 'summary') return;
       if (dx < 0) selectWord(idx + 1); else selectWord(idx - 1);
     }, { passive: true });
     const onKey = (e) => { if (e.key === 'ArrowRight') selectWord(idx + 1); else if (e.key === 'ArrowLeft') selectWord(idx - 1); else if (e.key === 'Escape') go(`#/s/${s}/${a}`); };
     addEventListener('keydown', onKey);
-    cleanup = () => { stopScene(); removeEventListener('keydown', onKey); player.pause(); };
+    cleanup = () => { stopScene(); removeEventListener('keydown', onKey); P.listeners.delete(onP); wordPlayer.pause(); if (P.mode === 'ayah' || P.mode === 'clip') stop(); };
+    prepareLater(s);
     intro();
   }
 
   /* ---------------- settings ---------------- */
   function openSettings() {
     const st = S.settings;
-    sheetRoot.innerHTML = `<div class="sheet-bg" id="sbg"></div><div class="sheet"><div class="grab"></div><h3>Settings</h3>
-      <div class="set"><div><div class="k">Reciter</div><div class="d">Used for ayah recitation</div></div><select id="rec">${RECITERS.map(([id, n]) => `<option value="${id}" ${id === st.reciter ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-      <div class="set"><div><div class="k">Speak each word</div><div class="d">Plays the word's recitation when you open it</div></div><button class="toggle ${st.autoWord ? 'on' : ''}" id="tw"></button></div>
-      <div class="set"><div><div class="k">Transliteration</div><div class="d">Show how each word is pronounced</div></div><button class="toggle ${st.translit ? 'on' : ''}" id="tt"></button></div>
+    sheetRoot.innerHTML = `<div class="sheet-bg" id="sbg"></div><div class="sheet" role="dialog" aria-label="Settings"><div class="grab"></div>
+      <div class="sheet-head"><h3>Settings</h3><button class="icon-btn" id="sx" aria-label="Close">${I.close}</button></div>
+      <div class="group-t">Listening</div>
+      <div class="set"><div><div class="k">Reciter</div><div class="d">For surah and ayah recitation</div></div><select id="rec">${RECITERS.map(([id, n]) => `<option value="${id}" ${id === st.reciter ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="set"><div><div class="k">Keep going into the next surah</div><div class="d">When a surah ends, start the next one</div></div><button class="toggle ${st.continueNext ? 'on' : ''}" data-k="continueNext" aria-label="Keep going into the next surah"></button></div>
+      <div class="set"><div><div class="k">Follow along</div><div class="d">Scroll to the ayah being recited</div></div><button class="toggle ${st.follow ? 'on' : ''}" data-k="follow" aria-label="Follow along"></button></div>
+      <div class="set"><div><div class="k">Speak each word</div><div class="d">Plays the word when you open it</div></div><button class="toggle ${st.autoWord ? 'on' : ''}" data-k="autoWord" aria-label="Speak each word"></button></div>
+      <div class="group-t">Reading</div>
+      <div class="set"><div><div class="k">Transliteration</div><div class="d">Show how each word is pronounced</div></div><button class="toggle ${st.translit ? 'on' : ''}" data-k="translit" aria-label="Transliteration"></button></div>
       <div class="set"><div><div class="k">Arabic size</div></div><div class="seg" id="sz">${[[0.85, 'S'], [1, 'M'], [1.2, 'L'], [1.4, 'XL']].map(([v, l]) => `<button data-v="${v}" class="${+st.arsize === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-      <div class="set" style="display:block"><div style="display:flex;justify-content:space-between;align-items:center"><div><div class="k">Save whole Quran offline</div><div class="d" id="offd">Text, meanings and roots for all 114 surahs (about 5 MB)</div></div><button class="pill" id="off">Download</button></div><div class="bar-prog"><i id="offp"></i></div></div>
-      <div class="set"><div><div class="k">Reset progress</div><div class="d">Clears streak, words explored and last position. Keeps bookmarks.</div></div><button class="pill" id="rst">Reset</button></div>
-      <div class="note">Private: no account, no tracking. Everything you do stays on this phone. Recitation streams from everyayah.com and quran.com when online.<br>Text and word meanings: Quran.com (Saheeh International). Roots: Quranic Arabic Corpus.</div></div>`;
-    const close = () => { sheetRoot.innerHTML = ''; if (!location.hash || location.hash === '#/') renderHome(); };
-    $('#sbg').onclick = close;
-    $('#rec').onchange = (e) => { st.reciter = e.target.value; save(); };
-    $('#tw').onclick = (e) => { st.autoWord = !st.autoWord; e.target.classList.toggle('on', st.autoWord); save(); };
-    $('#tt').onclick = (e) => { st.translit = !st.translit; e.target.classList.toggle('on', st.translit); save(); };
+      <div class="group-t">Offline</div>
+      <div class="set"><div><div class="k">Quran text and meanings</div><div class="d" id="txt"></div></div><span class="ok-badge" id="txtb"></span></div>
+      <div class="set" style="display:block"><div class="k">Recitation saved on this phone</div><div class="d" id="aud"></div>
+        <div class="row-btns"><button class="pill" id="dlall">${I.down}<span>Save all 114 surahs</span></button><button class="pill" id="clr">${I.trash}<span>Remove all</span></button></div>
+        <div class="bar-prog" id="allp" hidden><i></i></div></div>
+      <div class="set"><div><div class="k">Reset progress</div><div class="d">Clears streak, words explored and last position. Keeps bookmarks and downloads.</div></div><button class="pill" id="rst">Reset</button></div>
+      <div class="note">Private: no account and no tracking. Everything stays on this phone.<br>Text and word meanings: Quran.com (Saheeh International). Roots: Quranic Arabic Corpus. Recitations: QuranicAudio.</div></div>`;
+    const r0 = st.reciter;
+    const close = () => { DL.listeners.delete(paint); sheetRoot.innerHTML = ''; const h = location.hash.replace(/^#\/?/, ''); if (!h) renderHome(); else if (h.startsWith('s/') && st.reciter !== r0) route(); };
+    $('#sbg').onclick = close; $('#sx').onclick = close;
+    $('#rec').onchange = (e) => { st.reciter = +e.target.value; save(); if (P.mode) stop(); P.loadedKey = null; paint(); };
+    sheetRoot.querySelectorAll('.toggle').forEach((b) => b.onclick = () => { st[b.dataset.k] = !st[b.dataset.k]; b.classList.toggle('on', st[b.dataset.k]); save(); });
     $('#sz').querySelectorAll('button').forEach((b) => b.onclick = () => { st.arsize = +b.dataset.v; save(); applySettings(); $('#sz').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
     $('#rst').onclick = () => { if (confirm('Reset your progress?')) { S.days = {}; S.seen = {}; S.words = 0; S.last = null; save(); toast('Progress reset'); } };
-    $('#off').onclick = async () => {
-      const btn = $('#off'); btn.disabled = true; let done = 0, fail = 0;
-      for (let n = 1; n <= 114; n++) {
-        try { const r = await fetch(`data/s/${n}.json`, { cache: 'reload' }); if (!r.ok) fail++; } catch (e) { fail++; }
-        done++; const p = $('#offp'); if (p) p.style.width = (done / 114 * 100) + '%';
-      }
-      const d = $('#offd'); if (d) d.textContent = fail ? `${114 - fail} of 114 saved. Try again for the rest.` : 'All 114 surahs saved on this phone.';
-      btn.disabled = false; btn.textContent = fail ? 'Retry' : 'Saved';
+    $('#dlall').onclick = () => {
+      const r = st.reciter, left = INDEX.filter((c) => !isSaved(r, c.n)), bytes = left.reduce((t, c) => t + ((SIZES[r] || [])[c.n - 1] || 0), 0);
+      if (!left.length) return toast('All surahs are already saved');
+      if (DL.cur || DL.queue.length) { cancelDownloads(); return; }
+      if (confirm(`Save ${left.length} surahs by ${reciterName(r)}? About ${mb(bytes)}. Keep the app open and use Wi-Fi.`)) left.forEach((c) => queueDownload(r, c.n));
     };
+    $('#clr').onclick = async () => {
+      const keys = Object.keys(S.dl); if (!keys.length) return toast('Nothing saved yet');
+      if (!confirm('Remove all saved recitations from this phone?')) return;
+      cancelDownloads(); try { await caches.delete(AUDIO_CACHE); } catch (e) {} S.dl = {}; save(); P.loadedKey = null; emitDL(); toast('Removed');
+    };
+    async function paint() {
+      if (!$('#aud')) return;
+      const r = st.reciter, mine = Object.keys(S.dl).filter((k) => +k.split(':')[0] === r), all = Object.values(S.dl).reduce((t, b) => t + b, 0);
+      const busy = DL.cur || DL.queue.length;
+      $('#aud').textContent = `${mine.length} of 114 surahs by ${reciterName(r)}` + (all ? ` · ${mb(all)} in total` : '') + (busy ? ` · saving, ${DL.queue.length + (DL.cur ? 1 : 0)} left` : '');
+      $('#dlall').innerHTML = busy ? `${I.close}<span>Stop saving</span>` : `${I.down}<span>${mine.length ? 'Save the rest' : 'Save all 114 surahs'}</span>`;
+      const bar = $('#allp'); bar.hidden = !busy;
+      if (busy) { const done = mine.length, cur = DL.cur ? (DL.progress[dlKey(DL.cur.r, DL.cur.s)] || 0) : 0; $('#allp i').style.width = ((done + cur) / 114 * 100) + '%'; }
+      $('#txt').textContent = S.textSaved ? 'All 114 surahs are saved and work offline' : 'Saving in the background…';
+      $('#txtb').innerHTML = S.textSaved ? I.check : '';
+    }
+    DL.listeners.add(paint); paint();
+  }
+
+  /* ---------------- keep all text offline automatically ---------------- */
+  async function saveAllText() {
+    if (S.textSaved || !navigator.onLine) return;
+    persist();
+    let fail = 0, n = 1;
+    const worker = async () => { while (n <= 114) { const k = n++; try { const r = await fetch(`data/s/${k}.json`); if (!r.ok) fail++; } catch (e) { fail++; } } };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    if (!fail) { S.textSaved = true; save(); emitDL(); }
+  }
+
+  /* ---------------- updates ---------------- */
+  if ('serviceWorker' in navigator) {
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloaded) return; reloaded = true;
+      const doReload = () => location.reload();
+      if (playing()) player.addEventListener('pause', doReload, { once: true }); else doReload();
+    });
   }
 
   /* ---------------- boot ---------------- */
@@ -371,6 +648,11 @@
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     try { [INDEX, ROOTS] = await Promise.all([getJSON('data/index.json'), getJSON('data/roots.json')]); }
     catch (e) { app.innerHTML = '<section class="view"><div class="empty">Couldn\'t load. Check your connection and reopen.</div></section>'; return; }
+    getJSON('data/t/sizes.json').then((x) => { SIZES = x; emitDL(); }).catch(() => {});
     route();
+    setTimeout(() => { saveAllText(); verifyDownloads(); }, 2500);
   })();
+
+  // for testing
+  window.__kalima = { P, S, DL, player };
 })();
