@@ -105,6 +105,26 @@
     return lines.join('\r\n') + '\r\n';
   }
 
-  const Prayer = { CITIES, METHODS, NAMES, AR, ORDER, PRAYERS, KAABA, times, next, current, qibla, hijri, hijriAr, nearestCity, distanceKm, autoMethod, ics };
+  // Daily reminders for the morning adhkar (20 min after Fajr) and evening adhkar (15 min after Asr)
+  function icsAdhkar(loc, opts, startDate, days, label) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const utc = (d) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
+    const stamp = utc(new Date());
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kalima//Adhkar reminders//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:Adhkar reminders (${label})`, 'REFRESH-INTERVAL;VALUE=DURATION:P7D', 'X-PUBLISHED-TTL:P7D'];
+    const d0 = new Date(startDate); d0.setHours(12, 0, 0, 0);
+    for (let i = 0; i < days; i++) {
+      const day = new Date(d0); day.setDate(d0.getDate() + i);
+      const t = times(loc, day, opts).times;
+      for (const [k, at, title, desc] of [['m', new Date(t.fajr.getTime() + 20 * 60000), 'Morning adhkar', 'Time for the morning adhkar, until sunrise'], ['e', new Date(t.asr.getTime() + 15 * 60000), 'Evening adhkar', 'Time for the evening adhkar, until sunset']]) {
+        const e = new Date(at.getTime() + 15 * 60000);
+        lines.push('BEGIN:VEVENT', `UID:kalima-adhkar-${k}-${utc(at)}-${loc.lat.toFixed(2)}${loc.lng.toFixed(2)}`, `DTSTAMP:${stamp}`, `DTSTART:${utc(at)}`, `DTEND:${utc(e)}`,
+          `SUMMARY:${title}`, `LOCATION:${label}`, 'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${desc}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+      }
+    }
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n') + '\r\n';
+  }
+
+  const Prayer = { CITIES, METHODS, NAMES, AR, ORDER, PRAYERS, KAABA, times, next, current, qibla, hijri, hijriAr, nearestCity, distanceKm, autoMethod, ics, icsAdhkar };
   if (typeof module !== 'undefined') module.exports = Prayer; else root.Prayer = Prayer;
 })(typeof window !== 'undefined' ? window : globalThis);
