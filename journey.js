@@ -141,12 +141,132 @@
     if (lavaLit) { g.save(); g.globalCompositeOperation = 'source-atop'; const lgt = g.createLinearGradient(0, h, w * 0.4, 0); lgt.addColorStop(0, 'rgba(255,110,40,.45)'); lgt.addColorStop(0.6, 'rgba(255,110,40,.08)'); lgt.addColorStop(1, 'rgba(255,110,40,0)'); g.fillStyle = lgt; g.fillRect(0, 0, w, h); g.restore(); }
   }
 
+
+  /* ---------- GPU ground: sky, lava, island grass and the garden, drawn per pixel by a shader ---------- */
+  const FS = `
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+  #else
+  precision mediump float;
+  #endif
+  uniform vec2 uRes; uniform vec3 uCam; uniform float uHor, uF, uT, uPhase, uNear, uIslZ, uIslY, uGateZ, uGlow;
+  vec2 h2(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+  float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
+  float fbm(vec2 p) { return vn(p) * 0.55 + vn(p * 2.1) * 0.3 + vn(p * 4.3) * 0.15; }
+  // basalt plates split by glowing cracks; detail fades with distance so nothing shimmers
+  vec3 lava(vec2 w, float dz) {
+    vec2 uv = mod(w, 512.0) * vec2(1.55, 1.55);
+    vec2 n = floor(uv), f = fract(uv); float d1 = 8.0, d2 = 8.0; float pool = 0.0;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      vec2 g = vec2(float(i), float(j)), o = h2(n + g); o = 0.5 + 0.42 * sin(uT * 0.25 + 6.2831 * o);
+      vec2 r = g + o - f; float d = dot(r, r);
+      if (d < d1) { d2 = d1; d1 = d; pool = h1(n + g); } else if (d < d2) d2 = d;
+    }
+    float edge = sqrt(d2) - sqrt(d1);
+    float soft = mix(0.05, 0.42, clamp(dz / 34.0, 0.0, 1.0));
+    float crack = 1.0 - smoothstep(0.0, soft, edge);
+    float heat = 0.65 + 0.35 * sin(uT * 1.3 + fbm(uv * 0.35) * 6.0);
+    vec3 rock = mix(vec3(0.10, 0.075, 0.07), vec3(0.20, 0.13, 0.10), fbm(uv * 1.7));
+    rock *= 0.8 + 0.4 * (1.0 - sqrt(d1));
+    vec3 hot = mix(vec3(0.95, 0.30, 0.05), vec3(1.0, 0.78, 0.30), crack * heat);
+    vec3 col = mix(rock, hot, crack * (0.75 + 0.25 * heat));
+    if (pool > 0.9) col = mix(col, mix(vec3(1.0, 0.45, 0.08), vec3(1.0, 0.85, 0.4), 0.5 + 0.5 * sin(uT * 2.0 + uv.x)), smoothstep(0.55, 0.15, sqrt(d1)) * 0.9);
+    col += vec3(0.9, 0.25, 0.05) * clamp(dz / 40.0, 0.0, 1.0) * 0.25; // far lava glows as a whole
+    return col;
+  }
+  vec3 grass(vec2 w, float dz) {
+    vec2 uv = w * 1.3;
+    float n = fbm(uv * 0.8), m = fbm(uv * 3.0 + 7.0);
+    vec3 col = mix(vec3(0.22, 0.42, 0.16), vec3(0.42, 0.62, 0.26), n);
+    col = mix(col, vec3(0.18, 0.34, 0.12), smoothstep(0.55, 0.8, m) * 0.5);
+    float near = 1.0 - clamp(dz / 18.0, 0.0, 1.0);
+    float blade = vn(vec2(uv.x * 22.0, uv.y * 5.0)); col *= 0.88 + 0.24 * blade * near;
+    vec2 fc = floor(uv * 4.0); float fl = h1(fc);
+    if (fl > 0.965 && near > 0.0) { vec2 fp = fract(uv * 4.0) - 0.5; float d = length(fp); vec3 fcol = fl > 0.988 ? vec3(1.0, 0.85, 0.42) : fl > 0.976 ? vec3(0.92, 0.72, 1.0) : vec3(1.0, 0.97, 0.9); col = mix(col, fcol, smoothstep(0.12, 0.05, d) * near); }
+    return col;
+  }
+  void main() {
+    float yN = 1.0 - gl_FragCoord.y / uRes.y, px = (gl_FragCoord.x - uRes.x * 0.5) / uRes.y;
+    vec3 col;
+    if (uPhase < 0.5) {
+      if (yN <= uHor) {
+        float k = clamp(yN / max(uHor, 0.001), 0.0, 1.0);
+        col = mix(vec3(0.031, 0.027, 0.039), vec3(0.086, 0.059, 0.063), smoothstep(0.0, 0.65, k));
+        col = mix(col, vec3(0.24, 0.106, 0.07), smoothstep(0.65, 1.0, k));
+        float r = length(vec2(px, (yN - uHor) * 1.6)); col += vec3(0.74, 0.9, 0.67) * 0.35 * uNear * (1.0 - smoothstep(0.0, 0.6, r));
+      } else {
+        float t = yN - uHor;
+        float dz = uCam.y * uF / t; vec2 w = vec2(uCam.x + px * dz / uF + sin(yN * 90.0 + uT * 2.2) * 0.012 * dz * (t), uCam.z + dz);
+        col = lava(w, dz);
+        // the island's grass top: a raised plane past its front edge
+        float dzI = (uCam.y - uIslY) * uF / t, zI = uCam.z + dzI, xI = uCam.x + px * dzI / uF;
+        float hw = mix(3.4, 7.0, clamp((zI - uIslZ) / 50.0, 0.0, 1.0));
+        if (zI >= uIslZ && abs(xI) < hw && uCam.y > uIslY) {
+          col = grass(vec2(xI, zI), dzI);
+          float lg = length(vec2(xI * 0.8, zI - uGateZ + 0.2)); col += vec3(1.0, 0.82, 0.55) * (0.35 + 0.45 * uGlow) * (1.0 - smoothstep(0.0, 2.8, lg));
+          col = mix(col, vec3(0.47, 0.43, 0.35), clamp(dzI / 60.0, 0.0, 1.0) * 0.6);
+        } else {
+          col += vec3(1.0, 0.40, 0.10) * (0.10 + 0.06 * sin(uT * 1.7)) * clamp(t / (1.0 - uHor), 0.0, 1.0);
+          col = mix(col, vec3(0.235, 0.11, 0.08), smoothstep(16.0, 46.0, dz));
+        }
+      }
+    } else {
+      if (yN <= uHor) {
+        float k = clamp(yN / max(uHor, 0.001), 0.0, 1.0);
+        col = mix(vec3(0.21, 0.31, 0.54), vec3(0.55, 0.62, 0.76), smoothstep(0.0, 0.6, k));
+        col = mix(col, vec3(0.95, 0.84, 0.69), smoothstep(0.6, 1.0, k));
+      } else {
+        float t = yN - uHor, dz = uCam.y * uF / t; vec2 w = vec2(uCam.x + px * dz / uF, uCam.z + dz);
+        col = grass(w, dz);
+        float pxz = sin(w.y * 0.15) * 0.4 + sin(w.y * 0.05) * 0.8, dp = abs(w.x - pxz);
+        vec3 path = mix(vec3(0.69, 0.59, 0.43), vec3(0.77, 0.73, 0.63), clamp(dz / 40.0, 0.0, 1.0)) * (0.92 + 0.12 * vn(w * 6.0));
+        col = mix(col, path, 1.0 - smoothstep(0.5, 0.58, dp));
+        col = mix(col, vec3(0.78, 0.82, 0.75), smoothstep(10.0, 50.0, dz));
+      }
+    }
+    gl_FragColor = vec4(col, 1.0);
+  }`;
+  function makeGL(glc) {
+    let gl = null;
+    try { gl = glc.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); } catch (e) {}
+    if (!gl) return null;
+    const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(x)); return null; } return x; };
+    const vs = sh(gl.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }'), fs = sh(gl.FRAGMENT_SHADER, FS);
+    if (!vs || !fs) return null;
+    const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const U = {}; ['uRes', 'uCam', 'uHor', 'uF', 'uT', 'uPhase', 'uNear', 'uIslZ', 'uIslY', 'uGateZ', 'uGlow'].forEach((n) => { U[n] = gl.getUniformLocation(pr, n); });
+    return {
+      draw(u) {
+        gl.viewport(0, 0, glc.width, glc.height);
+        gl.uniform2f(U.uRes, glc.width, glc.height); gl.uniform3f(U.uCam, u.cx, u.cy, u.cz);
+        gl.uniform1f(U.uHor, u.hor); gl.uniform1f(U.uF, u.F); gl.uniform1f(U.uT, u.t); gl.uniform1f(U.uPhase, u.phase); gl.uniform1f(U.uNear, u.near);
+        gl.uniform1f(U.uIslZ, u.islZ); gl.uniform1f(U.uIslY, u.islY); gl.uniform1f(U.uGateZ, u.gateZ); gl.uniform1f(U.uGlow, u.glow);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      },
+      lost: () => gl.isContextLost()
+    };
+  }
+
   /* ---------- the journey ---------- */
   function Journey(canvas, opts) {
     const T = buildTextures();
-    const ctx = canvas.getContext('2d', { alpha: false });
+    // the ground and sky go to the GPU when it can; the 2D canvas on top keeps the sprites sharp
+    let glc = null, G = null;
+    if (!/[?&]jr2d\b/.test(location.search)) { glc = document.createElement('canvas'); glc.className = 'jgl'; canvas.parentNode.insertBefore(glc, canvas); G = makeGL(glc); if (!G) { glc.remove(); glc = null; } }
+    const ctx = canvas.getContext('2d', { alpha: !!G });
+    canvas.parentNode.classList.toggle('gpu', !!G);
+    if (glc) glc.addEventListener('webglcontextlost', (e) => { e.preventDefault(); G = null; glc.remove(); glc = null; canvas.parentNode && canvas.parentNode.classList.remove('gpu'); Q = 0.6; size(); });
+    let QG = 1; // GPU resolution scale (1 = up to 2x pixels)
     // render scale: the 3D view is soft by nature (text stays crisp in the DOM); it adapts to the phone's speed
-    let Q = 0.6; const QMIN = 0.3, QMAX = 0.72; let workAvg = 8, workN = 0, dtAvg = 16.7, lastNow = 0;
+    let Q = 0.6; const QMIN = 0.3, QMAX = 0.72;
+    if (G) Q = 0.72; // with the GPU drawing the ground, the sprite layer can stay sharp
+    let workAvg = 8, workN = 0, dtAvg = 16.7, lastNow = 0;
     let W = 0, Hh = 0, F = 0;
     const lavaP = ctx.createPattern(T.lava, 'repeat'), grassP = ctx.createPattern(T.grass, 'repeat');
     const SP = 1.55, STONE_Y = 0.22, TEXS = 70; // world units between stones, stone height, texels per unit
@@ -159,7 +279,8 @@
 
     function size() {
       const r = canvas.getBoundingClientRect(); let d = Math.min(devicePixelRatio || 1, 2) * Q;
-      if (r.height * d > 640) d = 640 / Math.max(1, r.height); // the scene is soft; more pixels only cost frames
+      if (G) { d = Math.min(devicePixelRatio || 1, 2) * Math.max(0.6, Q / 0.72); const dg = Math.min(devicePixelRatio || 1, 2) * QG; glc.width = Math.max(2, Math.round(r.width * dg)); glc.height = Math.max(2, Math.round(r.height * dg)); }
+      else if (r.height * d > 640) d = 640 / Math.max(1, r.height); // the scene is soft; more pixels only cost frames
       W = Math.max(2, Math.round(r.width * d)); Hh = Math.max(2, Math.round(r.height * d));
       canvas.width = W; canvas.height = Hh; F = Hh * 0.7;
     }
@@ -198,6 +319,7 @@
       }
     }
     function drawLava(t, cam) {
+      if (G) { drawWalls(cam, t); drawIsland(cam, t, gateGlow); drawStones(cam, t); drawEmbers(cam, t); return; }
       // sky: smoky dark with a low ember glow
       let g = ctx.createLinearGradient(0, 0, 0, cam.hor);
       g.addColorStop(0, '#08070a'); g.addColorStop(0.65, '#160f10'); g.addColorStop(1, '#3d1b12');
@@ -283,7 +405,8 @@
       cg.addColorStop(0, 'rgba(90,60,35,.55)'); cg.addColorStop(0.18, 'rgba(40,26,18,.2)'); cg.addColorStop(0.7, 'rgba(20,12,10,.55)'); cg.addColorStop(1, 'rgba(255,110,40,.75)');
       ctx.fillStyle = cg; ctx.fillRect(0, 0, W, Hh);
       ctx.restore();
-      // grass top, textured in perspective
+      // grass top, textured in perspective (on the GPU when available)
+      if (!G) {
       ctx.save();
       ctx.beginPath(); topPts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); if (fl && fr) { ctx.lineTo(fr.x, fr.y); ctx.lineTo(fl.x, fl.y); } ctx.closePath(); ctx.clip();
       ground(grassP, { x: cam.x, y: cam.y - ISL_Y, z: cam.z, hor: cam.hor }, 60, 0, t);
@@ -293,6 +416,7 @@
       // haze into the distance
       const hz = ctx.createLinearGradient(0, cam.hor, 0, topPts[10].y); hz.addColorStop(0, 'rgba(120,110,90,.6)'); hz.addColorStop(0.5, 'rgba(120,110,90,0)'); ctx.fillStyle = hz; ctx.fillRect(0, cam.hor - 2, W, topPts[10].y - cam.hor + 2);
       ctx.restore();
+      }
       // grass lip with tufts along the front edge
       ctx.strokeStyle = '#3f7a31'; ctx.lineWidth = Math.max(2, topPts[10].s * 0.05); ctx.lineJoin = 'round';
       ctx.beginPath(); topPts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
@@ -354,7 +478,7 @@
       ctx.beginPath(); op(); ctx.strokeStyle = `rgba(255,214,140,${0.6 + 0.4 * glow})`; ctx.lineWidth = Math.max(1.5, s * 0.03); ctx.stroke();
       // motes drifting out of the doorway
       ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 14; i++) { const k = (t * 0.15 + hash(i)) % 1, [mx, my] = P((hash(i + 3) - 0.5) * 1.6 * (0.4 + k), 0.3 + k * 2.4); ctx.fillStyle = `rgba(255,240,200,${(1 - k) * 0.8})`; ctx.fillRect(mx, my, Math.max(1, s * 0.02), Math.max(1, s * 0.02)); }
+      for (let i = 0; i < 14; i++) { const k = (t * 0.15 + hash(i)) % 1, [mx, my] = P((hash(i + 3) - 0.5) * 1.6 * (0.4 + k), 0.3 + k * 2.4); ctx.fillStyle = `rgba(255,240,200,${(1 - k) * 0.8})`; const ms = clamp(s * 0.02, 1, 3.5); ctx.beginPath(); ctx.arc(mx, my, ms / 2, 0, 6.283); ctx.fill(); }
       ctx.globalCompositeOperation = 'source-over';
     }
     function drawEmbers(cam, t) {
@@ -381,17 +505,24 @@
       }
     }
     function drawMeadow(t, cam) {
+      if (G) { drawHills(cam); drawMeadowTrees(cam); drawMotes(t, cam); return; }
       let g = ctx.createLinearGradient(0, 0, 0, cam.hor);
       g.addColorStop(0, '#36508a'); g.addColorStop(0.6, '#8c9fc2'); g.addColorStop(1, '#f2d6b0');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, cam.hor + 2);
-      // distant hills
-      ctx.fillStyle = '#6f8f6a'; ctx.beginPath(); ctx.moveTo(0, cam.hor + 2);
-      for (let x = 0; x <= W; x += 6) ctx.lineTo(x, cam.hor - (vnoise(x / W * 5 + cam.x * 0.2) * 0.6 + 0.2) * Hh * 0.05);
-      ctx.lineTo(W, cam.hor + 2); ctx.fill();
+      drawHills(cam);
       ground(grassP, cam, 50, 0, t);
       drawPath(cam);
       g = ctx.createLinearGradient(0, cam.hor - 4, 0, cam.hor + Hh * 0.1); g.addColorStop(0, 'rgba(200,210,190,1)'); g.addColorStop(1, 'rgba(200,210,190,0)');
       ctx.fillStyle = g; ctx.fillRect(0, cam.hor - 4, W, Hh * 0.1 + 4);
+      drawMeadowTrees(cam); drawMotes(t, cam);
+    }
+    function drawHills(cam) {
+      ctx.fillStyle = '#6f8f6a'; ctx.beginPath(); ctx.moveTo(0, cam.hor + 2);
+      for (let x = 0; x <= W; x += 6) ctx.lineTo(x, cam.hor - (vnoise(x / W * 5 + cam.x * 0.2) * 0.6 + 0.2) * Hh * 0.05);
+      ctx.lineTo(W, cam.hor + 2); ctx.fill();
+      if (G) { const g = ctx.createLinearGradient(0, cam.hor - Hh * 0.05, 0, cam.hor + 2); g.addColorStop(0, 'rgba(200,210,190,0)'); g.addColorStop(1, 'rgba(200,210,190,.85)'); ctx.fillStyle = g; ctx.fillRect(0, cam.hor - Hh * 0.05, W, Hh * 0.05 + 2); }
+    }
+    function drawMeadowTrees(cam) {
       // trees along both sides
       const k0 = Math.floor((cam.z) / 2.4) - 1;
       for (let k = k0 + 22; k >= k0; k--) {
@@ -402,6 +533,8 @@
           ctx.drawImage(T.trees[(k + (side > 0 ? 1 : 0)) % 3], p.x - tw / 2, p.y - th, tw, th);
         }
       }
+    }
+    function drawMotes(t, cam) {
       // drifting motes of light
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 40; i++) { const x = (hash(i) * W + t * 8 * (0.5 + hash(i + 9))) % W, y = cam.hor * 0.6 + ((hash(i + 3) * Hh * 0.5 + Math.sin(t + i) * 10)); ctx.fillStyle = `rgba(255,250,210,${0.35 + 0.35 * Math.sin(t * 2 + i)})`; ctx.fillRect(x, y, 1.6, 1.6); }
@@ -450,6 +583,11 @@
       const cam = { x: base.x + (Math.random() - 0.5) * 0.02 * shake, z: base.z, y: 1.25 + groundY + lift + offY, hor: Hh * 0.345 + lift * Hh * 0.05 + offY * Hh * 0.1 };
       if (phase === 'meadow') { cam.z = meadowZ + (pos - target) * 1.2 + (performance.now() - (arrivedAt || performance.now())) / 1000 * 0.25; cam.x = Math.sin((cam.z + 1.2) * 0.15) * 0.4 + Math.sin((cam.z + 1.2) * 0.05) * 0.8; cam.y = 1.4 + lift * 0.6 + offY; }
 
+      if (G) {
+        ctx.clearRect(0, 0, W, Hh);
+        const toGo = Math.max(0, islandZ() - cam.z);
+        G.draw({ cx: cam.x, cy: cam.y, cz: cam.z, hor: cam.hor / Hh, F: F / Hh, t, phase: phase === 'lava' ? 0 : 1, near: clamp(1 - toGo / 60, 0, 1), islZ: islandZ(), islY: ISL_Y, gateZ: gateZ(), glow: gateGlow });
+      }
       if (phase === 'lava') drawLava(t, cam); else drawMeadow(t, cam);
       moveFeet(t, dt);
 
@@ -461,7 +599,7 @@
         ctx.fillStyle = `rgba(255,248,228,${a})`; ctx.fillRect(0, 0, W, Hh);
       }
       // gentle vignette for legible text
-      let g = ctx.createLinearGradient(0, 0, 0, Hh * 0.45); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh * 0.45);
+      if (!G) { const g = ctx.createLinearGradient(0, 0, 0, Hh * 0.45); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh * 0.45); }
       // keep it smooth: drop resolution when frames take too long, raise it again when there is room
       // quality follows the real frame rate, which includes the phone's own drawing time
       const work = performance.now() - w0; workAvg = workAvg * 0.9 + work * 0.1;
@@ -469,7 +607,9 @@
       lastNow = now;
       if (++workN > 24) {
         const slow = dtAvg > 21 || workAvg > 11;
-        if (slow && Q > QMIN) { Q = Math.max(QMIN, Q - (dtAvg > 30 ? 0.12 : 0.06)); size(); workN = 0; dtAvg = 16.7; }
+        if (G && slow && QG > 0.55) { QG = Math.max(0.55, QG - 0.15); size(); workN = 0; dtAvg = 16.7; }
+        else if (G && dtAvg < 17.4 && QG < 1 && Q >= QMAX) { QG = Math.min(1, QG + 0.05); size(); workN = 0; }
+        else if (slow && Q > QMIN) { Q = Math.max(QMIN, Q - (dtAvg > 30 ? 0.12 : 0.06)); size(); workN = 0; dtAvg = 16.7; }
         else if (dtAvg < 17.6 && workAvg < 4.5 && Q < QMAX) { Q = Math.min(QMAX, Q + 0.03); size(); workN = 0; }
       }
     }
@@ -486,7 +626,8 @@
       },
       jumpTo(n) { count = n; pos = n; jump = null; phase = n >= target ? 'meadow' : 'lava'; fade = 0; arrivedAt = performance.now(); },
       setTarget(n) { target = Math.max(1, n); },
-      stop() { live = false; cancelAnimationFrame(raf); removeEventListener('resize', size); removeEventListener('resize', repaintFeet); }
+      stop() { live = false; cancelAnimationFrame(raf); removeEventListener('resize', size); removeEventListener('resize', repaintFeet); if (glc) glc.remove(); },
+      get gpu() { return !!G; }
     };
   }
 
