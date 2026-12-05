@@ -1,5 +1,7 @@
 /* Scenes that change in place: the dark boulder that turns to gold, the volcano that cools into jungle,
    the island over a sea of fire, the chamber that opens into a garden, and the burning field that becomes a pond. */
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { stamps, rings } from './kit.js';
 import { THREE, clamp, lerp, smooth, ease, rng, lin, vn, fbm, ridged, atmo, applyAtmo, terrain, water, scatter, flames, particles, rays, arms, glow,
   treeOak, treePine, treePalm, bush, flowerPatch, grassTuft, rock, paint, merge, lump, NOISE, OUT } from './kit.js';
 
@@ -46,12 +48,14 @@ function gold(ctx) {
   const motes = particles(ctx, { count: 80, box: [6, 4, 6], vel: [0, 0.4, 0], life: 4, color: new THREE.Color(2, 1.5, 0.5), size: 30, twinkle: true, origin: () => [0, 1.6, 4] });
   const shafts = rays(ctx, 6, { w: 1.2, h: 14, color: new THREE.Color(1, 0.8, 0.4), alpha: 0.0 });
   shafts.children.forEach((m, i) => { m.position.set(0, 1.6, 4); m.rotation.set(0, i * 0.52, (i % 2 ? 1 : -1) * (0.2 + i * 0.12)); m.geometry.translate(0, 7, 0); });
-  // the pickaxe in your hands
+  // a sledgehammer in your hands: a long hickory handle and a heavy iron head, its faces toward the rock
   const A2 = arms(ctx, { sleeve: lin(0.32, 0.26, 0.2) });
-  const pick = new THREE.Group(); const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.1, 8), new THREE.MeshStandardMaterial({ color: lin(0.45, 0.3, 0.17), roughness: 0.8 })); pick.add(handle);
-  const steel = new THREE.MeshStandardMaterial({ color: lin(0.7, 0.72, 0.75), metalness: 0.85, roughness: 0.3 });
-  for (const sd of [-1, 1]) { const h = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.42, 8), steel); h.rotation.z = -sd * (Math.PI / 2 - 0.25); h.position.set(sd * 0.2, 0.5, 0); pick.add(h); }
-  const hub = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.07), steel); hub.position.y = 0.54; pick.add(hub);
+  const pick = new THREE.Group(); const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.027, 1.05, 10), new THREE.MeshStandardMaterial({ color: lin(0.62, 0.45, 0.28), roughness: 0.7 })); pick.add(handle);
+  const steel = new THREE.MeshStandardMaterial({ color: lin(0.28, 0.29, 0.31), metalness: 0.8, roughness: 0.42 });
+  const face = new THREE.MeshStandardMaterial({ color: lin(0.75, 0.76, 0.78), metalness: 0.9, roughness: 0.25 });
+  const head = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.12, 0.3, 2, 0.015), steel); head.position.y = 0.5; pick.add(head);
+  for (const sd of [-1, 1]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.064, 0.025, 16), face); f.rotation.x = Math.PI / 2; f.position.set(0, 0.5, sd * 0.155); pick.add(f); }
+  const wedge = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.06, 10), steel); wedge.position.y = 0.42; pick.add(wedge);
   pick.traverse((o) => { if (o.isMesh) { o.renderOrder = 21; o.frustumCulled = false; } }); cam.add(pick);
   let endT = -1, hitDone = true;
   const sL = new THREE.Vector3(-0.2, -0.3, 0.03), sR = new THREE.Vector3(0.2, -0.3, 0.03), ax = new THREE.Vector3(), fwdP = new THREE.Vector3(0, 0, -1);
@@ -62,7 +66,7 @@ function gold(ctx) {
     if (k >= 0.45 && !hitDone && st.count < st.target) { hitDone = true; uHit.value = 1; const pt = new THREE.Vector3(0.15, 1.5, 2.1); sparks.burst(pt.x, pt.y, pt.z, 28, 4, 3); }
     if (k < 0.45) hitDone = false;
     uHit.value = Math.max(0, uHit.value - dt * 3);
-    pick.position.set(0.06, -0.14 + Math.sin(-sw) * 0.06, -0.8 - Math.max(0, sw) * 0.08); pick.rotation.set(-0.45 - sw * 0.85, 0.15, -0.3);
+    pick.position.set(0.05, -0.2 + Math.sin(-sw) * 0.06, -0.78 - Math.max(0, sw) * 0.08); pick.rotation.set(-0.78 - sw * 0.75, 0.12, -0.22);
     // both hands on the handle, right above left, thumbs toward the head
     ax.set(0, 1, 0).applyEuler(pick.rotation);
     const hand = new THREE.Vector3(0, -0.2, 0).applyEuler(pick.rotation).add(pick.position), hand2 = new THREE.Vector3(0, -0.4, 0).applyEuler(pick.rotation).add(pick.position);
@@ -94,8 +98,10 @@ function volcano(ctx) {
   const GL = `float Hv(vec2 p) { float r = length(p); float cone = 78.0 * pow(1.0 - smoothstep(6.0, 170.0, r), 1.4); float crater = -16.0 * (1.0 - smoothstep(4.0, 15.0, r)); return cone + crater + ridged(p * 0.03) * 6.0 * smoothstep(10.0, 60.0, r) + fbm(p * 0.01) * 10.0 - 2.0; }`;
   const A = atmo({ zen: lin(0.1, 0.06, 0.07), hor: lin(0.42, 0.18, 0.12), glow: lin(0.3, 0.08, 0.02), fogD: 0.0035, sun: new THREE.Vector3(0.4, 0.2, -1), sunCol: lin(1, 0.5, 0.3), sunI: 1, light: new THREE.Vector3(0.4, 0.6, 0.6), hemiS: lin(0.4, 0.28, 0.28), hemiG: lin(0.6, 0.25, 0.12), hemiI: 1.1, exp: 1, disc: 0.3, cloud: 0.2 });
   const B = atmo({ zen: lin(0.22, 0.48, 0.85), hor: lin(0.86, 0.92, 0.94), fogD: 0.0022, sun: new THREE.Vector3(0.45, 0.45, -1), sunCol: lin(1, 0.94, 0.82), sunI: 3.2, light: new THREE.Vector3(0.5, 0.7, 0.4), hemiS: lin(0.62, 0.76, 1), hemiG: lin(0.35, 0.42, 0.28), hemiI: 1.3, exp: 1, disc: 1, cloud: 0.45 });
-  terrain(ctx, { w: 1400, d: 1400, sx: 5, sz: 5, z0: -700, followX: false, eps: 1.5,
-    glsl: `${GL} float H(vec2 p) { return Hv(p); }
+  // every remembrance brings a shower onto the mountain: where it lands on a river of lava, the lava hisses, steams and goes dark
+  const cool = stamps(ctx, { size: 420, res: 512, grow: 12, maxR: 14 });
+  terrain(ctx, { w: 1400, d: 1400, sx: 5, sz: 5, z0: -700, followX: false, eps: 1.5, uniforms: { uStamp: { value: cool.tex, type: 'sampler2D' } },
+    glsl: `${GL} ${cool.glsl()} float H(vec2 p) { return Hv(p); }
       float chan(vec2 p) { float a = atan(p.y, p.x); float r = length(p); float c = abs(sin(a * 5.0 + fbm(p * 0.03) * 3.0 + r * 0.02)); return (1.0 - smoothstep(0.0, 0.12, c)) * smoothstep(12.0, 18.0, r) * (1.0 - smoothstep(110.0, 150.0, r)); }
       vec3 C(vec3 w, vec3 n, float pw) {
         float r = length(w.xz);
@@ -103,13 +109,13 @@ function volcano(ctx) {
         vec3 jungle = mix(sr(0.14, 0.32, 0.1), sr(0.32, 0.5, 0.16), fbm(w.xz * 0.05)) * (0.8 + 0.4 * vn(w.xz * 0.8));
         float grow = smoothstep(w.y - 10.0, w.y + 10.0, uG * 95.0 - 8.0);
         vec3 col = mix(ash, jungle, grow);
-        float ch = chan(w.xz);
+        float ch = chan(w.xz); float sc = stampAt(w.xz); col = mix(col, sr(0.08, 0.07, 0.07), ch * sc * (1.0 - grow));
         vec3 wet = sr(0.2, 0.45, 0.6);
         col = mix(col, mix(sr(0.1, 0.05, 0.04), wet, smoothstep(0.35, 0.65, uG)), ch);
         col = mix(col, sr(0.9, 0.86, 0.7), (1.0 - smoothstep(-1.5, 1.5, w.y)) * (1.0 - grow * 0.5));
         return col;
       }
-      vec3 E(vec3 w, vec3 n) { float ch = chan(w.xz); float hot = 1.0 - smoothstep(0.3, 0.6, uG); float r = length(w.xz); float crater = (1.0 - smoothstep(6.0, 14.0, r)) * step(w.y, 70.0);
+      vec3 E(vec3 w, vec3 n) { float ch = chan(w.xz) * (1.0 - stampAt(w.xz)); float hot = 1.0 - smoothstep(0.3, 0.6, uG); float r = length(w.xz); float crater = (1.0 - smoothstep(6.0, 14.0, r)) * step(w.y, 70.0);
         return vec3(1.0, 0.32, 0.05) * (ch * 2.4 + crater * 3.0) * hot * (0.85 + 0.15 * sin(uT * 2.0 + r * 0.2)) + vec3(0.1, 0.35, 0.5) * ch * smoothstep(0.5, 0.8, uG) * 0.35; }`, E: true });
   water(ctx, { y: -0.6, size: 3000, follow: false, deep: lin(0.03, 0.2, 0.3), shallow: lin(0.1, 0.45, 0.5), wave: 0.35, scale: 0.08 }).position.set(0, -0.6, 0);
   const R = rng(161), trees = [], palms = [];
@@ -120,8 +126,23 @@ function volcano(ctx) {
   const smoke = particles(ctx, { count: 80, box: [10, 4, 10], vel: [1.5, 9, 0], jitter: 2, life: 9, color: new THREE.Color(0.18, 0.16, 0.16), size: 9000, normal: true, origin: () => [0, 72, 0] });
   const mist = particles(ctx, { count: 80, box: [12, 4, 12], vel: [0.5, 4, 0], jitter: 1.5, life: 8, color: new THREE.Color(0.9, 0.95, 1), size: 6000, normal: true, origin: () => [0, 66, 0] });
   const cam = ctx.camera;
+  const rain = particles(ctx, { count: 500, box: [1, 1, 1], respawn: false, gravity: 30, color: new THREE.Color(0.8, 0.88, 1.0), size: 700, maxSize: 3, normal: true, origin: () => [0, -999, 0] });
+  const steam = particles(ctx, { count: 200, box: [1, 1, 1], respawn: false, gravity: -2, color: new THREE.Color(2.2, 2.2, 2.25), size: 16000, maxSize: 90, normal: true, origin: () => [0, -999, 0] });
+  // a point on a lava river on the slope facing you
+  const onRiver = (ang) => { const r = 32 + Math.random() * 60; let a = ang; for (let i = 0; i < 5; i++) { const x = Math.cos(a) * r, z = Math.sin(a) * r, ph = a * 5 + fbm(x * 0.03, z * 0.03) * 3 + r * 0.02; a += (Math.round(ph / Math.PI) * Math.PI - ph) / 5; } const x = Math.cos(a) * r, z = Math.sin(a) * r; return [x, Hv(x, z), z]; };
+  let lastN = ctx.state.steps; const hits = [];
   ctx.onFrame((t) => {
     const g = ctx.U.uG.value, a = -0.6 + t * 0.03 + ctx.p * 0.8, k = clamp(ctx.since / 0.6, 0, 1);
+    if (ctx.state.steps !== lastN) {
+      lastN = ctx.state.steps;
+      if (ctx.state.dir > 0) {
+        const [x, y, z] = onRiver(Math.atan2(cam.position.z, cam.position.x) + (Math.random() - 0.5) * 0.9);
+        for (let i = 0; i < 12; i++) rain.burst(x + (Math.random() - 0.5) * 18, y + 55, z + (Math.random() - 0.5) * 18, 20, 1.5, -4, 1.75);
+        hits.push([x, y, z, t + 1.7]);
+      }
+    }
+    for (let i = hits.length - 1; i >= 0; i--) if (t >= hits[i][3]) { const [x, y, z] = hits[i]; hits.splice(i, 1); cool.add(x, z, 10 + Math.random() * 6); steam.burst(x, y + 1, z, 30, 3, 5, 4); }
+    steam.mat.uniforms.uAlpha.value = 0.5;
     cam.position.set(Math.sin(a) * 250, 46 + Math.sin(k * Math.PI) * 0.6, -Math.cos(a) * 250); cam.lookAt(0, 34, 0);
     lavaSpray.on = g < 0.55; lavaSpray.mat.uniforms.uAlpha.value = 1 - smooth(0.3, 0.55, g);
     smoke.mat.uniforms.uAlpha.value = 0.55 * (1 - smooth(0.3, 0.7, g)); mist.mat.uniforms.uAlpha.value = 0.3 * smooth(0.55, 0.9, g);
@@ -156,18 +177,35 @@ function skyisle(ctx) {
   const A = atmo({ zen: lin(0.07, 0.04, 0.05), hor: lin(0.4, 0.14, 0.07), glow: lin(0.5, 0.12, 0.02), fogD: 0.0045, sun: new THREE.Vector3(0.6, 0.1, 0.8), sunCol: lin(1, 0.45, 0.25), sunI: 1.1, light: new THREE.Vector3(0.5, 0.5, 0.6), hemiS: lin(0.35, 0.22, 0.22), hemiG: lin(0.9, 0.35, 0.12), hemiI: 1.3, exp: 1, disc: 0.4, cloud: 0.2 });
   const B = atmo({ zen: lin(0.24, 0.4, 0.74), hor: lin(1.0, 0.78, 0.55), fogD: 0.0028, sun: new THREE.Vector3(0.6, 0.08, 0.8), sunCol: lin(1, 0.76, 0.48), sunI: 3, light: new THREE.Vector3(0.6, 0.45, 0.6), hemiS: lin(0.6, 0.66, 0.85), hemiG: lin(0.4, 0.42, 0.45), hemiI: 1.25, exp: 1, disc: 1, cloud: 0.45 });
   const isl = islandGroup(ctx, rng(170)); isl.position.set(0, 22, 0); ctx.scene.add(isl);
+  // every remembrance sends a wave of cool water out across the fire: a ring, a hiss of steam, and a patch of sea that stays calm
+  const cool = stamps(ctx, { size: 700, res: 512, grow: 7, maxR: 13 }), wave = rings(ctx, new THREE.Color(0.8, 0.95, 1.1), 8);
   water(ctx, { y: 0, size: 3000, follow: false, deep: lin(0.03, 0.15, 0.22), shallow: lin(0.12, 0.38, 0.45), wave: 0.4, scale: 0.08,
+    uniforms: { uStamp: { value: cool.tex, type: 'sampler2D' } }, glsl: cool.glsl(),
     post: `{ vec2 uv = vW.xz * 0.12; vec3 v2 = vor(uv); float e = v2.y - v2.x; float crack = 1.0 - smoothstep(0.0, 0.05 + dist * 0.0006, e);
       vec3 lava = mix(vec3(0.02, 0.01, 0.01), mix(vec3(1.4, 0.3, 0.04), vec3(2.0, 0.9, 0.2), 0.5 + 0.5 * sin(uT + v2.z * 6.0)), crack) + vec3(0.25, 0.05, 0.0);
-      float th = fbm(vW.xz * 0.004) * 0.9; float m = smoothstep(th - 0.06, th + 0.06, uG * 1.05); col = mix(lava, col, m); }` }).position.set(0, 0, 0);
+      float th = fbm(vW.xz * 0.004) * 0.9; float sc = stampAt(vW.xz); float m = max(smoothstep(th - 0.06, th + 0.06, uG * 1.05), sc);
+      lava = mix(lava, vec3(0.25, 0.22, 0.2), smoothstep(0.0, 0.25, sc) * (1.0 - m)); col = mix(lava, col, m); }` }).position.set(0, 0, 0);
   const R = rng(175), fl = [];
   for (let i = 0; i < 220; i++) { const a = R() * 6.28, r = 20 + Math.pow(R(), 0.8) * 280; fl.push([Math.cos(a) * r, -0.5, Math.sin(a) * r, 3 + R() * 6, fbm(Math.cos(a) * r * 0.004, Math.sin(a) * r * 0.004) * 0.9 - 0.03]); }
   flames(ctx, fl);
   const cam = ctx.camera;
   const embers = particles(ctx, { count: 160, box: [80, 4, 80], vel: [0, 4, 0], life: 6, color: new THREE.Color(3, 1.1, 0.25), size: 200, fromBelow: true, origin: () => [0, 2, 0] });
   const gulls = particles(ctx, { count: 14, box: [60, 10, 60], vel: [3, 0, 1], jitter: 2, life: 12, color: new THREE.Color(0.95, 0.95, 0.95), size: 90, normal: true, origin: () => [0, 30, 0] });
+  const steam = particles(ctx, { count: 160, box: [1, 1, 1], respawn: false, gravity: -1.5, color: new THREE.Color(0.95, 0.95, 0.95), size: 2600, maxSize: 110, normal: true, origin: () => [0, -999, 0] });
+  const drops = particles(ctx, { count: 120, box: [1, 1, 1], respawn: false, gravity: 18, color: new THREE.Color(0.85, 0.95, 1.1), size: 160, maxSize: 7, normal: true, origin: () => [0, -999, 0] });
+  let lastN = ctx.state.steps; const hits = [];
   ctx.onFrame((t) => {
     const g = ctx.U.uG.value, a = t * 0.05 + ctx.p * 1.2, k = clamp(ctx.since / 0.6, 0, 1);
+    if (ctx.state.steps !== lastN) {
+      lastN = ctx.state.steps;
+      if (ctx.state.dir > 0) { // a spot of fire between you and the island, a little to the side
+        const cx = cam.position.x, cz = cam.position.z, L = Math.hypot(cx, cz), dx = -cx / L, dz = -cz / L, f = 16 + Math.random() * 16, sd = (Math.random() - 0.5) * 22;
+        const x = cx + dx * f - dz * sd, z = cz + dz * f + dx * sd;
+        drops.burst(x, 24, z, 50, 0.7, -2, 1.55); hits.push([x, z, t + 1.5]);
+      }
+    }
+    for (let i = hits.length - 1; i >= 0; i--) if (t >= hits[i][2]) { const [x, z] = hits[i]; hits.splice(i, 1); cool.add(x, z, 9 + Math.random() * 5); wave.add(x, 0.15, z, 9, 1.8, 1.2); steam.burst(x, 0.5, z, 26, 2.5, 3, 3.2); }
+    steam.mat.uniforms.uAlpha.value = 0.45;
     cam.position.set(Math.sin(a) * 46, 30 + Math.sin(t * 0.3) * 1.5, -Math.cos(a) * 46); cam.lookAt(0, 20 - Math.sin(k * Math.PI) * 0.4, 0);
     isl.position.y = 22 + Math.sin(t * 0.5) * 0.4;
     embers.mat.uniforms.uAlpha.value = 1 - smooth(0.3, 0.75, g); gulls.mat.uniforms.uAlpha.value = smooth(0.6, 0.9, g);

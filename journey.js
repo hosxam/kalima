@@ -725,6 +725,7 @@
 
     /* ---- feet ---- */
     const feet = opts.feet || null; let feetLit = null, walk = 0;
+    if (feet) feet.forEach((f) => { f.style.display = ''; });
     function paintFeet() { if (!feet) return; const lit = phase === 'lava' && !SKY; if (lit === feetLit) return; feetLit = lit; feet.forEach((f) => drawShoe(f, lit)); }
     function moveFeet(t, dt) {
       if (!feet) return; paintFeet();

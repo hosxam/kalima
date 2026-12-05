@@ -1,5 +1,5 @@
 /* Water journeys: rowing through a glowing cave to the moonlit sea, swimming up from the deep, and the whale. */
-import { THREE, clamp, lerp, smooth, ease, rng, lin, vn, fbm, atmo, applyAtmo, terrain, water, scatter, particles, rays, arms, glow, boat,
+import { THREE, clamp, lerp, smooth, ease, rng, lin, vn, fbm, ridged, atmo, applyAtmo, terrain, water, scatter, particles, rays, arms, glow, boat,
   treePalm, bush, rock, paint, merge, lump, NOISE, OUT } from './kit.js';
 
 /* ======================= rowing through the cave ======================= */
@@ -109,26 +109,37 @@ function underwaterAtmo(ctx, depthCol, above) {
 
 /* ======================= swimming up from the deep ======================= */
 function deep(ctx) {
-  const st = ctx.state, Y0 = -92, ZL = 70;
+  // you swim along a reef, stroke by stroke, and the sea floor rises toward the light until you break the surface
+  const st = ctx.state, ZL = clamp(40 + st.target * 3.6, 150, 420), Y0 = -60;
   const above = atmo({ zen: lin(0.26, 0.5, 0.85), hor: lin(0.85, 0.9, 0.92), fogD: 0.0012, sun: new THREE.Vector3(0.2, 0.45, 1), sunCol: lin(1, 0.93, 0.8), sunI: 3, light: new THREE.Vector3(0.3, 0.7, -0.5), hemiS: lin(0.6, 0.75, 1), hemiG: lin(0.3, 0.35, 0.35), hemiI: 1.2, exp: 1, cloud: 0.45 });
   const uw = underwaterAtmo(ctx, new THREE.Color(0.0, 0.02, 0.05), above);
-  terrain(ctx, { w: 500, d: 600, sx: 4, sz: 4, z0: -200,
-    glsl: `float H(vec2 p) { return -112.0 + fbm(p * 0.03) * 14.0 + ridged(p * 0.012) * 30.0 * smoothstep(20.0, 120.0, abs(p.x)); }
-      vec3 C(vec3 w, vec3 n, float pw) { return mix(sr(0.42, 0.40, 0.32), sr(0.25, 0.3, 0.28), smoothstep(0.3, 0.7, 1.0 - n.y) + vn(w.xz * 0.2) * 0.3); }` });
+  const sm = (a, b, x) => smooth(a, b, x);
+  const floorH = (x, z) => -44 + fbm(x * 0.03, z * 0.03) * 6 + ridged(x * 0.012, z * 0.012) * 22 * sm(14, 90, Math.abs(x - pathX(z))) + 40 * sm(ZL * 0.55, ZL * 1.02, z);
+  const pathX = (z) => Math.sin(z * 0.025) * 5;
+  terrain(ctx, { w: 360, d: ZL + 260, sx: 3, sz: 3, z0: -120,
+    glsl: `float PXs(float z) { return sin(z * 0.025) * 5.0; }
+      float H(vec2 p) { return -44.0 + fbm(p * 0.03) * 6.0 + ridged(p * 0.012) * 22.0 * smoothstep(14.0, 90.0, abs(p.x - PXs(p.y))) + 40.0 * smoothstep(${(ZL * 0.55).toFixed(1)}, ${(ZL * 1.02).toFixed(1)}, p.y); }
+      vec3 C(vec3 w, vec3 n, float pw) { vec3 sand = mix(sr(0.72, 0.66, 0.5), sr(0.86, 0.8, 0.62), vn(w.xz * 0.3)); vec3 rockc = mix(sr(0.35, 0.36, 0.32), sr(0.22, 0.27, 0.26), vn(w.xz * 0.2));
+        float ripple = 0.92 + 0.08 * sin(w.x * 2.2 + w.z * 0.7 + vn(w.xz * 0.5) * 4.0);
+        return mix(sand * ripple, rockc, smoothstep(0.25, 0.6, 1.0 - n.y)); }` });
   surfaceSheet(ctx, 0);
-  const R = rng(131), kelp = [];
-  for (let i = 0; i < 220; i++) { const x = (R() - 0.5) * 120, z = -40 + R() * 160; kelp.push([x, -112 + fbm(x * 0.03, z * 0.03) * 14, z, 3 + R() * 5, R() * 6, 0]); }
-  scatter(ctx, bush(133, lin(0.7, 0.3, 0.35), lin(0.95, 0.55, 0.5)), kelp.slice(0, 110).map((k) => [k[0], k[1], k[2], 1 + k[3] * 0.25, k[4], 0]));
-  scatter(ctx, bush(134, lin(0.8, 0.5, 0.2), lin(1, 0.75, 0.35)), kelp.slice(110).map((k) => [k[0], k[1], k[2], 1 + k[3] * 0.2, k[4], 0]));
-  scatter(ctx, rock(132, lin(0.3, 0.32, 0.3), lin(0.45, 0.45, 0.4)), Array.from({ length: 60 }, () => { const x = (R() - 0.5) * 140, z = -40 + R() * 170; return [x, -112 + fbm(x * 0.03, z * 0.03) * 14, z, 1 + R() * 4, R() * 6, 0]; }), { flat: true });
-  const cam = ctx.camera, A = arms(ctx, { sleeve: lin(0.06, 0.2, 0.24), glow: 0.4 });
-  const pos = () => { const p = ctx.p; return new THREE.Vector3(Math.sin(p * 5) * 2, lerp(Y0, -1.2, ease(clamp(p * 1.02, 0, 1))), p * ZL); };
-  fishSchool(ctx, fishGeo(0.45, lin(0.85, 0.88, 0.9), lin(0.4, 0.5, 0.6)), 70, (t) => { const c = pos(); return new THREE.Vector3(c.x + 3, c.y + 4, c.z + 14); }, { seed: 3, r: 4, speed: 0.6 });
-  fishSchool(ctx, fishGeo(0.4, lin(1, 0.85, 0.4), lin(0.9, 0.5, 0.2)), 50, (t) => { const c = pos(); return new THREE.Vector3(c.x - 5, Math.min(-4, c.y + 8), c.z + 22); }, { seed: 4, r: 3, speed: -0.7 });
-  fishSchool(ctx, fishGeo(3.2, lin(0.35, 0.4, 0.45), lin(0.15, 0.18, 0.22)), 3, (t) => new THREE.Vector3(0, -80, 40), { seed: 6, r: 22, speed: 0.12, wig: 3, amp: 2, h: 6 });
+  // the reef along the way: corals, sea fans, rocks, close enough to pass on every stroke
+  const R = rng(131), reef = [], rocks = [];
+  for (let i = 0; i < 520; i++) { const z = -20 + R() * (ZL + 40), side = R() < 0.5 ? -1 : 1, x = pathX(z) + side * (2.5 + Math.pow(R(), 1.6) * 30); reef.push([x, floorH(x, z) - 0.2, z, 0.8 + R() * 1.8, R() * 6, 0]); }
+  for (let i = 0; i < 160; i++) { const z = -20 + R() * (ZL + 40), x = pathX(z) + (R() - 0.5) * 60; rocks.push([x, floorH(x, z) - 0.4, z, 1 + R() * 3.5, R() * 6, 0]); }
+  scatter(ctx, bush(133, lin(0.75, 0.28, 0.35), lin(0.98, 0.55, 0.5)), reef.filter((_, i) => i % 3 === 0));
+  scatter(ctx, bush(134, lin(0.85, 0.5, 0.2), lin(1, 0.78, 0.35)), reef.filter((_, i) => i % 3 === 1));
+  scatter(ctx, bush(135, lin(0.35, 0.3, 0.75), lin(0.6, 0.55, 0.95)), reef.filter((_, i) => i % 3 === 2));
+  scatter(ctx, rock(132, lin(0.3, 0.32, 0.3), lin(0.45, 0.45, 0.4)), rocks, { flat: true });
+  const pos = () => { const p = ctx.p, z = p * ZL, x = pathX(z); return new THREE.Vector3(x, Math.min(-1.2, Math.max(floorH(x, z) + 4.5, lerp(Y0, -1.2, sm(0.86, 1, p)))), z); };
+  // schools that stay where they are, so you swim past (and through) them
+  for (let i = 0; i < 6; i++) { const z0 = 25 + i * (ZL / 6), x0 = pathX(z0) + (i % 2 ? 6 : -6), y0 = floorH(x0, z0) + 6;
+    fishSchool(ctx, fishGeo(0.4 + (i % 3) * 0.08, i % 2 ? lin(1, 0.85, 0.4) : lin(0.85, 0.88, 0.9), i % 2 ? lin(0.9, 0.5, 0.2) : lin(0.4, 0.5, 0.6)), 40, () => new THREE.Vector3(x0, y0, z0), { seed: 3 + i, r: 4, speed: i % 2 ? 0.5 : -0.6 }); }
+  fishSchool(ctx, fishGeo(3.2, lin(0.35, 0.4, 0.45), lin(0.15, 0.18, 0.22)), 2, () => new THREE.Vector3(pathX(ZL * 0.4) + 20, -30, ZL * 0.4), { seed: 6, r: 18, speed: 0.12, wig: 3, amp: 2, h: 6 });
   const sh = rays(ctx, 9, { w: 4, h: 90, color: new THREE.Color(0.7, 0.95, 1), alpha: 0.12 });
-  const bubbles = particles(ctx, { count: 70, box: [1, 1, 1], vel: [0, 2.2, 0], jitter: 0.4, life: 3, color: new THREE.Color(0.9, 1, 1), size: 10, ring: true, origin: () => [cam.position.x, cam.position.y - 0.4, cam.position.z + 0.6] });
-  const snow = particles(ctx, { count: 200, box: [20, 16, 20], vel: [0, -0.15, 0], jitter: 0.1, life: 8, color: new THREE.Color(0.6, 0.75, 0.8), size: 12, normal: true });
+  const bubbles = particles(ctx, { count: 70, box: [1, 1, 1], vel: [0, 2.2, 0], jitter: 0.4, life: 3, color: new THREE.Color(0.9, 1, 1), size: 10, ring: true, origin: () => [ctx.camera.position.x, ctx.camera.position.y - 0.4, ctx.camera.position.z + 0.6] });
+  const snow = particles(ctx, { count: 260, box: [14, 10, 18], vel: [0, -0.1, 0], jitter: 0.05, life: 14, color: new THREE.Color(0.6, 0.75, 0.8), size: 9, normal: true, origin: () => [ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z + 6] });
+  const cam = ctx.camera, A = arms(ctx, { sleeve: lin(0.06, 0.2, 0.24), glow: 0.4 });
   let topT = -1;
   const sL = new THREE.Vector3(-0.2, -0.3, 0.02), sR = new THREE.Vector3(0.2, -0.3, 0.02);
   // breaststroke keyframes (camera space, for the right hand; the left mirrors): wrist, finger direction, palm normal
@@ -143,7 +154,7 @@ function deep(ctx) {
     const top = topT < 0 ? 0 : ease(clamp((t - topT) / 2.2, 0, 1));
     const glide = Math.sin(k * Math.PI) * 0.25;
     cam.position.set(c.x, lerp(c.y + glide, 0.45, top), c.z + glide);
-    cam.rotation.set(lerp(0.55 - ctx.p * 0.3, 0.02, top), Math.PI + Math.sin(t * 0.3) * 0.05, Math.sin(t * 0.5) * 0.02);
+    cam.rotation.set(lerp(-0.1 + sm(0.8, 1, ctx.p) * 0.35, 0.02, top), Math.PI + Math.sin(t * 0.3) * 0.05, Math.sin(t * 0.5) * 0.02);
     uw(cam.position.y);
     // breaststroke: reach forward together, sweep out and back
     const kk = st.steps ? k : 1, w = kf(kk, 1), fd = kf(kk, 2), pn = kf(kk, 3), mx = (v) => V3(-v.x, v.y, v.z);

@@ -57,7 +57,7 @@ function makeClimb(ctx, cfg) {
       const r = moving ? lerp(H[i].from, H[i].to, e) : H[i].r;
       const sw = moving ? Math.sin(e * Math.PI) : 0;
       // where the hand closes: on its own side of the rope / rung; the free hand swings a little out and back as it passes the other
-      const ax = cfg.ladder ? AX : right, nv = cfg.ladder ? NV : fwd;
+      const ax = right, nv = cfg.ladder ? NV : fwd; // the left hand takes the left side of the ladder, as you see it
       const G = new THREE.Vector3(g.x, c.pos.y + r - top * 1.8, g.z).addScaledVector(ax, (cfg.ladder ? g.w : 0) * side + side * sw * 0.07).addScaledVector(nv, -sw * 0.08);
       if (cfg.ladder) { fv.set(0, 1, 0).addScaledVector(NV, -0.25).normalize(); pv.copy(NV).addScaledVector(fv, -0.2).normalize(); }
       else { fv.copy(right).multiplyScalar(-side * 0.72).add(new THREE.Vector3(0, 0.7, 0)).normalize(); pv.copy(fwd); }

@@ -3,6 +3,7 @@
    Both end on a floating island with a doorway of light, then a garden. Built to Kalima.j3d.min.js and loaded on demand. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { legs } from './kit.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -532,16 +533,14 @@ export function create(root, opts) {
   }
   size(); addEventListener('resize', size);
 
-  // feet
-  const feet = opts.feet || null; let feetLit = null, walk = 0;
+  // legs: knees tuck on every jump, reach for the stone, bend as you land; a steady walk in the garden at the end
+  const feet = opts.feet || null; if (feet) feet.forEach((f) => { f.style.display = 'none'; });
+  const LG = legs(camera); scene.add(camera); let walk = 0;
   function moveFeet(t, dt) {
-    if (!feet) return;
-    const lit = phase === 'lava' && LAVA; if (lit !== feetLit && opts.drawShoe) { feetLit = lit; feet.forEach((f) => opts.drawShoe(f, lit)); }
-    const k = jump ? clamp((performance.now() - jump.t0) / jump.dur, 0, 1) : 0, tuck = Math.sin(k * Math.PI), land = clamp(-offY * 2.5, -0.2, 0.25);
-    let lw = 0, rw = 0; if (phase === 'meadow') { walk += dt * 3.2; lw = Math.max(0, Math.sin(walk)); rw = Math.max(0, Math.sin(walk + Math.PI)); }
-    const sway = Math.sin(t * 1.1) * 1.5;
-    feet[0].style.transform = `translate(${sway - tuck * 6}px, ${tuck * 46 - land * 10 - lw * 14}px) rotate(${-7 - tuck * 6}deg) scale(${1 - tuck * 0.06 + lw * 0.04})`;
-    feet[1].style.transform = `translate(${sway + tuck * 6}px, ${tuck * 52 - land * 10 - rw * 14}px) rotate(${7 + tuck * 6}deg) scale(${1 - tuck * 0.06 + rw * 0.04}) scaleX(-1)`;
+    if (window.__legK != null) { LG.hop(window.__legK, window.__legL || 0); return; } // test hook
+    const k = jump ? clamp((performance.now() - jump.t0) / jump.dur, 0, 1) : -1, land = clamp(-offY * 4, 0, 1);
+    if (phase === 'meadow' && !jump) { walk += dt * 2.6; const c = walk / Math.PI; LG.walk(c % 1, Math.floor(c) % 2, dt); }
+    else LG.hop(k >= 1 ? -1 : k, land);
   }
 
   let raf = 0, live = true, prevT = 0, dtAvg = 16.7, nF = 0, lastNow = 0, needSize = false;

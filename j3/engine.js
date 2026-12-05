@@ -1,6 +1,6 @@
 /* The shared engine for the 3D dhikr worlds (all but the hopping ones, which keep their own engine).
    A world gets a ctx with the scene, the camera and live progress, builds itself, and drives the camera each frame. */
-import { THREE, clamp, lerp, sky } from './kit.js';
+import { THREE, clamp, lerp, sky, legs } from './kit.js';
 
 export function createWorld(root, opts, def) {
   const canvas = document.createElement('canvas'); canvas.className = 'j3';
@@ -29,16 +29,14 @@ export function createWorld(root, opts, def) {
   function size() { const r = root.getBoundingClientRect(); W = Math.max(2, r.width); H = Math.max(2, r.height); renderer.setPixelRatio(PR); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); }
   size(); addEventListener('resize', size);
 
-  // feet: walking worlds keep the shoes and step them on each count; the rest hide them
+  // feet: walking worlds get real legs (knees, shoes) that step on each count; the flat shoe overlay is hidden everywhere
   const feet = opts.feet || null; const walk = world.feet === 'walk';
-  if (feet) feet.forEach((f) => { f.style.display = walk ? '' : 'none'; if (walk && opts.drawShoe) opts.drawShoe(f, !!world.feetLit); });
+  if (feet) feet.forEach((f) => { f.style.display = 'none'; });
+  const LG = walk ? legs(camera) : null;
+  if (LG) scene.add(camera);
   function moveFeet(t) {
-    if (!feet || !walk) return;
-    const k = clamp(ctx.since / 0.42, 0, 1), lift = Math.sin(k * Math.PI), side = state.steps % 2;
-    const sway = Math.sin(t * 1.1) * 1.5;
-    const a = side ? 0 : lift, b = side ? lift : 0;
-    feet[0].style.transform = `translate(${sway}px, ${-a * 22}px) rotate(-7deg) scale(${1 - a * 0.08})`;
-    feet[1].style.transform = `translate(${sway}px, ${-b * 22}px) rotate(7deg) scale(${1 - b * 0.08}) scaleX(-1)`;
+    if (!LG) return;
+    LG.walk(state.steps ? clamp(ctx.since / 0.45, 0, 1) : 1, state.steps % 2, ctx.dt || 0.016);
   }
 
   let raf = 0, live = true, prevT = 0, dtAvg = 16.7, nF = 0, lastNow = 0, needSize = false; const T0 = performance.now();

@@ -316,7 +316,7 @@ export function particles(ctx, cfg) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const col = cfg.color || new THREE.Color(3, 1.2, 0.3);
   const m = new THREE.ShaderMaterial({ uniforms: Object.assign({ uCol: { value: col }, uSize: { value: cfg.size || 60 }, uAlpha: { value: 1 } }, ctx.U), transparent: true, depthWrite: false, blending: cfg.normal ? THREE.NormalBlending : THREE.AdditiveBlending, fog: false,
-    vertexShader: `uniform float uSize, uT; varying float vTw; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vTw = 0.6 + 0.4 * sin(uT * 3.0 + position.x * 7.0 + position.z * 3.0); gl_PointSize = clamp(uSize / -mv.z, 1.0, 14.0); gl_Position = projectionMatrix * mv; }`,
+    vertexShader: `uniform float uSize, uT; varying float vTw; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vTw = 0.6 + 0.4 * sin(uT * 3.0 + position.x * 7.0 + position.z * 3.0); gl_PointSize = clamp(uSize / -mv.z, 1.0, ${(cfg.maxSize || 14).toFixed(1)}); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform vec3 uCol; uniform float uAlpha; varying float vTw; void main() { vec2 p = gl_PointCoord - 0.5; float a = 1.0 - smoothstep(${cfg.ring ? '0.3, 0.5' : '0.08, 0.5'}, length(p)); ${cfg.twinkle ? 'a *= vTw;' : ''} gl_FragColor = vec4(uCol * a * uAlpha, ${cfg.normal ? 'a * uAlpha' : 'a'}); }` });
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 6; ctx.scene.add(pts);
   const box = cfg.box || [20, 10, 30], c = ctx.camera.position;
@@ -328,7 +328,7 @@ export function particles(ctx, cfg) {
   };
   for (let i = 0; i < N; i++) spawn(i, true);
   const api = {
-    points: pts, mat: m, burst(x, y, z, n = 20, speed = 3, up = 2) { for (let k = 0; k < n; k++) { const i = (Math.random() * N) | 0; pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; const a = Math.random() * 6.28, s = speed * (0.4 + Math.random() * 0.6); vel[i * 4] = Math.cos(a) * s; vel[i * 4 + 1] = up * (0.5 + Math.random()); vel[i * 4 + 2] = Math.sin(a) * s; vel[i * 4 + 3] = 0.5 + Math.random() * 0.8; } },
+    points: pts, mat: m, burst(x, y, z, n = 20, speed = 3, up = 2, life = 0) { for (let k = 0; k < n; k++) { const i = (Math.random() * N) | 0; pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; const a = Math.random() * 6.28, s = speed * (0.4 + Math.random() * 0.6); vel[i * 4] = Math.cos(a) * s; vel[i * 4 + 1] = up * (0.5 + Math.random()); vel[i * 4 + 2] = Math.sin(a) * s; vel[i * 4 + 3] = life ? life * (0.7 + Math.random() * 0.6) : 0.5 + Math.random() * 0.8; } },
     on: true
   };
   ctx.onFrame((t, dt) => {
@@ -361,6 +361,117 @@ export function rays(ctx, n, opt = {}) {
     fragmentShader: `uniform vec3 uCol; uniform float uA, uT; varying vec2 vUv; void main() { float a = smoothstep(0.0, 0.3, vUv.x) * smoothstep(1.0, 0.7, vUv.x) * smoothstep(0.0, 0.6, vUv.y) * (0.75 + 0.25 * sin(uT * 0.7 + vUv.x * 6.0)); gl_FragColor = vec4(uCol * a * uA, 1.0); }` });
   for (let i = 0; i < n; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(opt.w || 3, opt.h || 40), m); grp.add(p); }
   ctx.scene.add(grp); grp.userData.mat = m; return grp;
+}
+
+/* ---------- a persistent map of marks on the ground (cooled lava, wet earth): each mark grows from a point and stays ---------- */
+export function stamps(ctx, cfg = {}) {
+  const S = cfg.size || 600, res = cfg.res || 512, grow = cfg.grow || 9, maxR = cfg.maxR || 11;
+  const rt = new THREE.WebGLRenderTarget(res, res, { depthBuffer: false });
+  const sc = new THREE.Scene(), oc = new THREE.OrthographicCamera(-S / 2, S / 2, S / 2, -S / 2, -10, 10);
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec2 vUv; void main() { float a = atan(vUv.y, vUv.x); float r = length(vUv) * (1.0 + 0.12 * sin(a * 5.0 + 1.3) + 0.07 * sin(a * 11.0)); float v = 1.0 - smoothstep(0.72, 0.98, r); gl_FragColor = vec4(v, v, v, 1.0); }` });
+  const geo = new THREE.PlaneGeometry(2, 2), live = [];
+  let cleared = false;
+  ctx.onFrame((t) => {
+    const r = ctx.renderer, ac = r.autoClear, prev = r.getRenderTarget();
+    if (!cleared) { const cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(); r.setRenderTarget(rt); r.setClearColor(0x000000, 1); r.clear(); r.setClearColor(cc, ca); r.setRenderTarget(prev); cleared = true; }
+    if (!live.length) return;
+    for (let i = live.length - 1; i >= 0; i--) { const m = live[i], age = t - m.userData.t0; if (age < 0) { m.userData.t0 = t; continue; } const R = Math.min(age * grow, m.userData.max); m.scale.setScalar(Math.max(0.01, R)); if (R >= m.userData.max) m.userData.done = (m.userData.done || 0) + 1; }
+    r.autoClear = false; r.setRenderTarget(rt); r.render(sc, oc); r.setRenderTarget(prev); r.autoClear = ac;
+    for (let i = live.length - 1; i >= 0; i--) if (live[i].userData.done > 1) { sc.remove(live[i]); live.splice(i, 1); }
+  });
+  return {
+    tex: rt.texture, size: S,
+    add(x, z, R = maxR) { const m = new THREE.Mesh(geo, mat); m.position.set(x, z, 0); m.rotation.z = Math.random() * 6.28; m.userData = { t0: ctx.t, max: R }; sc.add(m); live.push(m); },
+    // GLSL: float stampAt(vec2 xz)
+    glsl: (name = 'uStamp') => `float stampAt(vec2 p) { vec2 uv = p / ${S.toFixed(1)} + 0.5; if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0; return texture2D(${name}, uv).r; }`
+  };
+}
+
+/* ---------- expanding rings on a surface (a splash, a cooling wave) ---------- */
+export function rings(ctx, color = new THREE.Color(0.9, 0.97, 1), n = 6) {
+  const mat = new THREE.ShaderMaterial({ uniforms: { uA: { value: 0 }, uC: { value: color } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform float uA; uniform vec3 uC; varying vec2 vUv; void main() { float r = length(vUv); float a = smoothstep(0.78, 0.93, r) * (1.0 - smoothstep(0.93, 1.0, r)) + 0.25 * smoothstep(0.5, 0.95, r) * (1.0 - step(1.0, r)); gl_FragColor = vec4(uC * a * uA, 1.0); }' });
+  const pool = Array.from({ length: n }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat.clone()); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 5; ctx.scene.add(m); return m; });
+  let k = 0;
+  ctx.onFrame((t) => pool.forEach((m) => { if (!m.visible) return; const age = t - m.userData.t0, L = m.userData.life; if (age > L) { m.visible = false; return; } m.scale.setScalar(0.5 + age * m.userData.speed); m.material.uniforms.uA.value = (1 - age / L) * m.userData.a; }));
+  return { add(x, y, z, speed = 10, life = 1.6, a = 1) { const m = pool[k++ % n]; m.position.set(x, y, z); m.userData = { t0: ctx.t, speed, life, a }; m.visible = true; } };
+}
+
+/* ---------- first-person legs: knees that bend, shoes that land; drawn as if you glance down at your feet ---------- */
+export function legs(camera, opt = {}) {
+  const pantsC = opt.pants || lin(0.27, 0.35, 0.5), pants = new THREE.MeshStandardMaterial({ color: pantsC, roughness: 0.9, emissive: pantsC.clone().multiplyScalar(0.16) });
+  const white = new THREE.MeshStandardMaterial({ color: lin(0.95, 0.95, 0.93), roughness: 0.6, emissive: lin(0.12, 0.12, 0.12) });
+  const accent = new THREE.MeshStandardMaterial({ color: opt.accent || lin(0.25, 0.42, 0.72), roughness: 0.55, emissive: lin(0.03, 0.05, 0.09) });
+  const sock = new THREE.MeshStandardMaterial({ color: lin(0.9, 0.9, 0.88), roughness: 0.8, emissive: lin(0.1, 0.1, 0.1) });
+  const TH = 0.45, SH = 0.44, VP = opt.view ?? 0.95; // thigh, shin; the downward glance
+  const grp = new THREE.Group(); camera.add(grp);
+  const mkShoe = () => {
+    const g = new THREE.Group();
+    const sole = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.034, 0.3, 2, 0.014), white); sole.position.set(0, -0.066, -0.075); g.add(sole);
+    const up = new THREE.Mesh(new RoundedBoxGeometry(0.108, 0.08, 0.22, 3, 0.034), white); up.position.set(0, -0.016, -0.045); g.add(up);
+    const toe = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), white); toe.scale.set(0.048, 0.036, 0.065); toe.position.set(0, -0.034, -0.16); g.add(toe);
+    const heel = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.05, 0.05, 2, 0.015), accent); heel.position.set(0, -0.025, 0.055); g.add(heel);
+    const stripe = new THREE.Mesh(new RoundedBoxGeometry(0.098, 0.012, 0.2, 1, 0.005), accent); stripe.position.set(0, -0.048, -0.07); g.add(stripe);
+    for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.006, 0.01), accent); l.position.set(0, 0.026 - i * 0.008, -0.05 - i * 0.03); l.rotation.x = 0.35; g.add(l); }
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.05, 0.05, 12), sock); cuff.position.y = 0.03; g.add(cuff);
+    return g;
+  };
+  const mk = (side) => {
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.078, 1, 12), pants);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.064, 1, 12), pants);
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), pants);
+    const shoe = mkShoe();
+    grp.add(thigh, shin, knee, shoe);
+    return { side, thigh, shin, knee, shoe };
+  };
+  const Lg = mk(-1), Rg = mk(1);
+  grp.traverse((o) => { if (o.isMesh) { o.renderOrder = 19; o.frustumCulled = false; } });
+  const M = new THREE.Matrix4().makeRotationX(VP), H = new THREE.Vector3(), A = new THREE.Vector3(), K = new THREE.Vector3(), d = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), e = new THREE.Euler();
+  const toCam = (v) => v.applyMatrix4(M);
+  // place one leg: hip and ankle in the body frame (eye at origin, y up, -z ahead), toe angle (+ = toe up)
+  const solve = (lg, hip, ank, toe = 0, yaw = 0) => {
+    H.copy(hip); A.copy(ank);
+    d.subVectors(A, H); const dist = clamp(d.length(), 0.1, (TH + SH) * 0.999); d.normalize(); A.copy(H).addScaledVector(d, dist);
+    const along = (TH * TH - SH * SH + dist * dist) / (2 * dist), h = Math.sqrt(Math.max(0, TH * TH - along * along));
+    P.set(lg.side * 0.08, 0, -1).addScaledVector(d, -new THREE.Vector3(lg.side * 0.08, 0, -1).dot(d)).normalize(); // knees forward
+    K.copy(H).addScaledVector(d, along).addScaledVector(P, h);
+    const h2 = toCam(H.clone()), k2 = toCam(K.clone()), a2 = toCam(A.clone());
+    between(lg.thigh, h2, k2); between(lg.shin, k2, a2); lg.knee.position.copy(k2);
+    lg.shoe.position.copy(a2); lg.shoe.quaternion.setFromRotationMatrix(M).multiply(Q.setFromEuler(e.set(toe, yaw, 0)));
+  };
+  const hipY = -0.68, hipZ = 0.08, GY = -1.55, hip = (side, drop = 0) => new THREE.Vector3(side * 0.1, hipY - drop, hipZ);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  let idle = 0;
+  return {
+    group: grp,
+    // hop: k = 0..1 through a jump (or -1 standing), land = 0..1 squash after touching down
+    hop(k, land = 0) {
+      for (const lg of [Lg, Rg]) {
+        const s = lg.side; let a, toe = 0;
+        const stand = V(s * 0.12, GY, -0.26), tuck = V(s * 0.12, -1.36, -0.26), reach = V(s * 0.13, GY + 0.04, -0.4);
+        if (k < 0) { a = stand.clone(); a.z -= land * 0.06; }
+        else if (k < 0.15) { const u = k / 0.15; a = stand.clone(); a.z += u * 0.06; toe = -0.6 * u; }
+        else if (k < 0.55) { const u = ease((k - 0.15) / 0.4); a = V(s * 0.12, lerp(GY, tuck.y, u), lerp(-0.2, tuck.z, u)); toe = lerp(-0.6, 0.25, u); }
+        else { const u = ease((k - 0.55) / 0.45); a = tuck.clone().lerp(reach, u); toe = lerp(0.25, 0.15, u); }
+        solve(lg, hip(s, k < 0 ? land * 0.14 : 0), a, toe, -s * 0.08);
+      }
+    },
+    // walk: k = 0..1 through a step, par = which foot swings; rest blends both feet together
+    walk(k, par, dt = 0.016) {
+      idle = k >= 1 ? Math.min(1, idle + dt * 0.8) : 0;
+      const u = ease(k), lift = Math.sin(k * Math.PI);
+      for (const lg of [Lg, Rg]) {
+        const s = lg.side, swing = (par ? 1 : -1) === s;
+        let z = swing ? lerp(0.14, -0.34, u) : lerp(-0.34, 0.14, u), y = GY + (swing ? lift * 0.13 : 0), toe = swing ? lerp(-0.4, 0.2, u) * lift + (swing ? 0 : 0) : (u > 0.7 ? -0.35 * (u - 0.7) / 0.3 : 0);
+        z = lerp(z, -0.24, idle); y = lerp(y, GY, idle); toe = lerp(toe, 0, idle);
+        solve(lg, hip(s, lift * 0.03), V(s * 0.12, y, z), toe, -s * 0.07);
+      }
+    },
+    set visible(v) { grp.visible = v; }
+  };
 }
 
 /* ---------- first-person arms ---------- */

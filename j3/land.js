@@ -108,12 +108,12 @@ function house(seed) {
   return merge(parts);
 }
 function oasis(ctx) {
-  const H = (x, z) => { const d = Math.abs(x - PXJ(z)); const base = (fbm(x * 0.012, z * 0.012) * 10 + ridged(x * 0.025, z * 0.025) * 4) * smooth(5, 40, d); return base - 0.9 * (1 - smooth(0.75, 0.95, d)) + 0.05 * vn(x * 1.3, z * 1.3); };
+  const H = (x, z) => { const d = Math.abs(x - PXJ(z)); const base = Math.max(0, fbm(x * 0.012, z * 0.012) * 10 + ridged(x * 0.025, z * 0.025) * 4) * smooth(5, 40, d); return 0.12 + base - 0.95 * (1 - smooth(0.75, 0.95, d)) + 0.05 * vn(x * 1.3, z * 1.3); };
   const A = atmo({ zen: lin(0.32, 0.55, 0.86), hor: lin(0.98, 0.87, 0.7), fogD: 0.0045, sun: new THREE.Vector3(-0.35, 0.3, 1), sunCol: lin(1, 0.86, 0.64), sunI: 3.2, light: new THREE.Vector3(-0.5, 0.55, -0.6), hemiS: lin(0.62, 0.72, 0.92), hemiG: lin(0.62, 0.5, 0.36), hemiI: 1.2, exp: 1, cloud: 0.2 });
   const B = atmo({ zen: lin(0.3, 0.45, 0.78), hor: lin(1.0, 0.78, 0.55), fogD: 0.004, sun: new THREE.Vector3(-0.3, 0.12, 1), sunCol: lin(1, 0.75, 0.5), sunI: 3, light: new THREE.Vector3(-0.6, 0.4, -0.6), hemiS: lin(0.65, 0.66, 0.85), hemiG: lin(0.6, 0.46, 0.32), hemiI: 1.25, exp: 1.02, cloud: 0.3 });
   const land = makeLand(ctx, {
     len: (n) => 60 + n * 0.8, z0: -1, H, A, B, side: 2.3, atmoT: (p) => p * 0.7, lookY: 0.5, lookAhead: 11,
-    glsl: `float H(vec2 p) { float d = abs(p.x - PX(p.y)); float base = (fbm(p * 0.012) * 10.0 + ridged(p * 0.025) * 4.0) * smoothstep(5.0, 40.0, d); return base - 0.9 * (1.0 - smoothstep(0.75, 0.95, d)) + 0.05 * vn(p * 1.3); }
+    glsl: `float H(vec2 p) { float d = abs(p.x - PX(p.y)); float base = max(0.0, fbm(p * 0.012) * 10.0 + ridged(p * 0.025) * 4.0) * smoothstep(5.0, 40.0, d); return 0.12 + base - 0.95 * (1.0 - smoothstep(0.75, 0.95, d)) + 0.05 * vn(p * 1.3); }
       vec3 C(vec3 w, vec3 n, float pw) {
         float d = abs(w.x - PX(w.z));
         vec3 sand = mix(sr(0.86, 0.70, 0.48), sr(0.94, 0.80, 0.58), vn(w.xz * 0.05)) * (0.94 + 0.08 * sin(w.x * 1.7 + w.z * 0.6 + vn(w.xz * 0.2) * 6.0) * (1.0 - smoothstep(0.05, 0.25, pw)));
@@ -123,6 +123,7 @@ function oasis(ctx) {
         float lush = 1.0 - smoothstep(1.2 + uG * 9.0, 3.0 + uG * 15.0, d + (vn(w.xz * 0.18) - 0.5) * 5.0);
         vec3 grass = mix(sr(0.36, 0.5, 0.2), sr(0.55, 0.62, 0.28), vn(w.xz * 0.3)) * (0.85 + 0.3 * vn(w.xz * 3.0));
         col = mix(col, grass, lush * smoothstep(1.15, 1.5, d));
+        float trod = 1.0 - smoothstep(0.45, 0.75, abs(d - 2.3) + (vn(w.xz * 0.9) - 0.5) * 0.25); col = mix(col, mix(sr(0.66, 0.52, 0.36), sr(0.74, 0.6, 0.42), vn(w.xz * 3.0)), trod * 0.85);
         vec2 bl = vec2(w.z * 2.0, w.y * 4.0); float joint = min(abs(fract(bl.x) - 0.5), abs(fract(bl.y) - 0.5));
         vec3 stone = mix(sr(0.76, 0.70, 0.6), sr(0.86, 0.80, 0.68), hi(floor(bl))) * (0.75 + 0.25 * smoothstep(0.0, 0.08, joint));
         col = mix(col, stone, 1.0 - smoothstep(1.05, 1.18, d));
