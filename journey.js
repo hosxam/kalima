@@ -814,5 +814,28 @@
   }
 
   Journey.texture = (k) => buildTextures()[k];
-  window.Journey = Journey;
+  // the real 3D journey loads on demand and takes over once it is ready; this flat one covers the wait and any phone without WebGL2
+  // phones without a real graphics chip (software rendering) keep the flat version
+  let SOFT = null;
+  function softwareGL() {
+    if (SOFT !== null) return SOFT;
+    try { const c = document.createElement('canvas'), g = c.getContext('webgl2'); if (!g) return (SOFT = true); const e = g.getExtension('WEBGL_debug_renderer_info'), r = e ? String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; const l = g.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); SOFT = /swiftshader|llvmpipe|softpipe|software/i.test(r); } catch (err) { SOFT = true; }
+    return SOFT;
+  }
+  function Journey3(canvas, opts) {
+    const flat = Journey(canvas, opts); let cur = flat, count = 0, target = opts.target, dead = false;
+    const root = canvas.parentNode;
+    if (!/[?&]jr2d\b|[?&]jr2\b/.test(location.search) && window.WebGL2RenderingContext && (/[?&]j3\b/.test(location.search) || !softwareGL())) {
+      import('./j3d.min.js').then((m) => dead ? null : m.create(root, Object.assign({}, opts, { target, drawShoe }))).then((j) => {
+        if (!j) return; if (dead) { j.stop(); return; }
+        j.setTarget(target); j.jumpTo(count); flat.stop(); canvas.style.display = 'none'; const gl = root.querySelector('.jgl'); if (gl) gl.style.display = 'none';
+        root.classList.add('gpu', 'j3on'); cur = j;
+      }).catch((e) => { console.warn('3D journey unavailable', e); });
+    }
+    return {
+      set(n) { count = n; cur.set(n); }, jumpTo(n) { count = n; cur.jumpTo(n); }, setTarget(n) { target = n; cur.setTarget(n); },
+      stop() { dead = true; cur.stop(); if (cur !== flat) flat.stop(); }
+    };
+  }
+  window.Journey = Journey3;
 })();
