@@ -181,7 +181,8 @@ function whaleGeo() {
   return merge(parts);
 }
 function whale(ctx) {
-  const st = ctx.state, ZL = 140;
+  // you follow a whale up from the deep to an island shore; every count is one beat of its tail
+  const st = ctx.state, ZL = clamp(30 + st.target * 3.5, 120, 400);
   const above = atmo({ zen: lin(0.24, 0.5, 0.86), hor: lin(0.9, 0.9, 0.86), fogD: 0.0016, sun: new THREE.Vector3(-0.3, 0.35, 1), sunCol: lin(1, 0.9, 0.75), sunI: 3.1, light: new THREE.Vector3(-0.3, 0.7, -0.5), hemiS: lin(0.6, 0.75, 1), hemiG: lin(0.4, 0.38, 0.3), hemiI: 1.25, exp: 1, cloud: 0.4 });
   const uw = underwaterAtmo(ctx, new THREE.Color(0.0, 0.05, 0.12), above);
   terrain(ctx, { w: 700, d: 900, sx: 5, sz: 5, z0: -300,
@@ -195,20 +196,30 @@ function whale(ctx) {
   for (let i = 0; i < 26; i++) { const a = R() * 6.28, r = R() * 22, x = 18 + Math.cos(a) * r, z = ZL + 46 + Math.sin(a) * r / 1.3; const h = islH(x, z); if (h < 1.2) continue; palms.push([x, h - 0.2, z, 1.2 + R() * 0.6, R() * 6, 0]); }
   scatter(ctx, treePalm(142), palms, { sway: true }); scatter(ctx, bush(143), palms.map((p) => [p[0] + 1.5, p[1], p[2] + 1, 1.2, p[4], 0]));
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
-  wmat.onBeforeCompile = (sh) => { sh.uniforms.uT = ctx.U.uT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>\n float b = smoothstep(1.0, -5.5, position.z); transformed.y += sin(uT * 1.4 + position.z * 0.35) * 0.9 * b * b;`); };
+  const uKick = { value: 0 }; wmat.customProgramCacheKey = () => 'whale';
+  wmat.onBeforeCompile = (sh) => { sh.uniforms.uT = ctx.U.uT; sh.uniforms.uKick = uKick; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT, uKick;').replace('#include <begin_vertex>', `#include <begin_vertex>\n float b = smoothstep(1.0, -5.5, position.z); transformed.y += (sin(uT * 1.4 + position.z * 0.35) * 0.5 + uKick * 2.6 * (0.6 + 0.4 * sin(position.z * 0.35))) * b * b;`); };
   const W = new THREE.Mesh(whaleGeo(), wmat); W.scale.setScalar(1.4); ctx.scene.add(W);
   fishSchool(ctx, fishGeo(0.4, lin(0.95, 0.95, 0.9), lin(0.4, 0.6, 0.75)), 80, (t) => W.position.clone().add(new THREE.Vector3(-6, 3, 8)), { seed: 9, r: 5, speed: 0.5 });
   const sh = rays(ctx, 9, { w: 5, h: 90, color: new THREE.Color(0.7, 0.95, 1), alpha: 0.14 });
   const snow = particles(ctx, { count: 160, box: [24, 16, 24], vel: [0, -0.1, 0], jitter: 0.1, life: 8, color: new THREE.Color(0.6, 0.8, 0.85), size: 12, normal: true });
+  for (let i = 0; i < 8; i++) { const z0 = 10 + i * (ZL / 8), y0 = lerp(-46, -6, i / 8) + 3; fishSchool(ctx, fishGeo(0.4, i % 2 ? lin(1, 0.85, 0.4) : lin(0.9, 0.92, 0.95), i % 2 ? lin(0.9, 0.5, 0.2) : lin(0.4, 0.55, 0.7)), 36, () => new THREE.Vector3(Math.sin(z0 * 0.03) * 4 + (i % 2 ? 8 : 12), y0, z0), { seed: 20 + i, r: 4, speed: i % 2 ? 0.5 : -0.5 }); }
+  const bubbles = particles(ctx, { count: 160, box: [1, 1, 1], respawn: false, gravity: -3, color: new THREE.Color(0.9, 1, 1.05), size: 60, maxSize: 10, ring: true, origin: () => [0, -999, 0] });
+  const tail = new THREE.Vector3(), blow = new THREE.Vector3();
+  let lastN = st.steps;
   const cam = ctx.camera;
   ctx.onFrame((t) => {
+    // the stroke: flukes sweep down hard, then recover, for each count
+    const k = st.steps ? clamp(ctx.since / 1.1, 0, 1) : 1, kick = Math.sin(k * Math.PI * 2) * Math.pow(1 - k, 1.3);
+    uKick.value = kick;
+    if (st.steps !== lastN) { lastN = st.steps; if (st.dir > 0) { tail.set(0, 0, -6.4); W.localToWorld(tail); bubbles.burst(tail.x, tail.y, tail.z, 30, 2.5, 1.5, 2.5); if (W.position.y < -3) { blow.set(0, 1.1, 5.5); W.localToWorld(blow); bubbles.burst(blow.x, blow.y, blow.z, 14, 0.6, 2.5, 3); } } }
     const p = ease(clamp(ctx.p, 0, 1)), z = p * ZL, y = lerp(-48, -0.9, smooth(0, 0.97, ctx.p)) + Math.sin(t * 0.6) * 0.4;
-    W.position.set(Math.sin(z * 0.03) * 4, y, z); W.rotation.set(-lerp(0.38, 0.0, smooth(0.75, 1, ctx.p)) + Math.sin(t * 0.6) * 0.04, Math.cos(z * 0.03) * 0.12, 0);
+    W.position.set(Math.sin(z * 0.03) * 4, y, z); W.rotation.set(-lerp(0.38, 0.0, smooth(0.75, 1, ctx.p)) + Math.sin(t * 0.6) * 0.03 - kick * 0.06, Math.cos(z * 0.03) * 0.12, 0);
     const end = smooth(0.92, 1, ctx.p);
-    cam.position.set(W.position.x + lerp(-9, -12, end), lerp(y + 2.5, 3.5, end), z - lerp(10, 16, end));
-    cam.lookAt(W.position.x + 2, lerp(y + 1, 1, end), z + lerp(4, 30, end));
+    // seen side-on, the whole whale in frame, swimming left to right and climbing toward the light
+    cam.position.set(W.position.x + lerp(-31, -14, end), lerp(y + 2, 3.5, end), z + lerp(0, -14, end));
+    cam.lookAt(W.position.x, lerp(y + 0.5, 1, end), z + lerp(0.3, 30, end));
     uw(cam.position.y);
-    sh.children.forEach((m, i) => { m.position.set(cam.position.x + (i - 4) * 6, -40, z + 10 + (i % 3) * 8); m.rotation.set(0, Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z), 0.25); });
+    sh.children.forEach((m, i) => { const zz = Math.floor((z - 40) / 90) * 90 + i * 10 + ((i * 37) % 7); m.position.set(W.position.x + 10 + (i % 3) * 4, -40, zz < z - 50 ? zz + 90 : zz); m.rotation.set(0, Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z), 0.25); });
     sh.userData.mat.uniforms.uA.value = cam.position.y < 0 ? 0.16 : 0;
     snow.on = cam.position.y < 0;
   });
