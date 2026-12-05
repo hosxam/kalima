@@ -985,8 +985,7 @@
       <div class="jr-hint" id="hint">Tap anywhere</div>
       <div class="jr-done" id="jdone" hidden></div>
     </section>`;
-    const world = S.settings.jworld === 'lava' ? 'lava' : 'sky';
-    const J = Journey($('#jc'), { target: total, world, feet: [...app.querySelectorAll('.foot')] });
+    const J = Journey($('#jc'), { target: total, world: Math.random() < 0.5 ? 'sky' : 'lava', feet: [...app.querySelectorAll('.foot')] });
     function stepAt(c) {
       let acc = 0;
       for (let i = 0; i < steps.length; i++) { if (c < acc + steps[i][1] || i === steps.length - 1) return { i, d: Dhikr.byId(steps[i][0]), within: c - acc, len: steps[i][1] }; acc += steps[i][1]; }
@@ -1043,7 +1042,6 @@
         <div class="menu-list">
           <button id="m-undo" ${count ? '' : 'disabled'}>${I.minus}<span>Undo last count</span></button>
           <button id="m-reset" ${count ? '' : 'disabled'}>${I.replay}<span>Start again from zero</span></button>
-          <button id="m-world">${I.scene}<span>${world === 'sky' ? 'Scene: above the clouds' : 'Scene: the lava canyon'}</span></button>
           <button id="m-snd">${S.settings.dhikrSound ? I.sound : I.mute}<span>Sound ${S.settings.dhikrSound ? 'on' : 'off'}</span></button>
           ${CAN_VIBRATE ? `<button id="m-vib">${I.beads}<span>Vibration ${S.settings.vibrate ? 'on' : 'off'}</span></button>` : ''}
         </div>
@@ -1053,7 +1051,6 @@
       $('#sbg').onclick = closeS; $('#sx').onclick = closeS;
       $('#m-undo').onclick = () => { undo(); closeS(); };
       $('#m-reset').onclick = () => { reset(); closeS(); };
-      $('#m-world').onclick = () => { S.settings.jworld = world === 'sky' ? 'lava' : 'sky'; save(); closeS(); route(); };
       $('#m-snd').onclick = () => { S.settings.dhikrSound = !S.settings.dhikrSound; save(); closeS(); };
       const mv = $('#m-vib'); if (mv) mv.onclick = () => { S.settings.vibrate = !S.settings.vibrate; save(); if (S.settings.vibrate) buzz(20); closeS(); };
       const apply = (n) => { n = Math.max(1, Math.min(100000, Math.round(n))); D.targets[id] = n; save(); closeS(); route(); };

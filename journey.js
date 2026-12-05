@@ -823,18 +823,21 @@
     return SOFT;
   }
   function Journey3(canvas, opts) {
-    const flat = Journey(canvas, opts); let cur = flat, count = 0, target = opts.target, dead = false;
-    const root = canvas.parentNode;
-    if (!/[?&]jr2d\b|[?&]jr2\b/.test(location.search) && window.WebGL2RenderingContext && (/[?&]j3\b/.test(location.search) || !softwareGL())) {
-      import('./j3d.min.js').then((m) => dead ? null : m.create(root, Object.assign({}, opts, { target, drawShoe }))).then((j) => {
-        if (!j) return; if (dead) { j.stop(); return; }
-        j.setTarget(target); j.jumpTo(count); flat.stop(); canvas.style.display = 'none'; const gl = root.querySelector('.jgl'); if (gl) gl.style.display = 'none';
-        root.classList.add('gpu', 'j3on'); cur = j;
-      }).catch((e) => { console.warn('3D journey unavailable', e); });
-    }
+    // a real 3D world when the phone can draw it; the flat journey only as a fallback
+    const root = canvas.parentNode; let cur = null, count = 0, target = opts.target, dead = false, flat = null;
+    const startFlat = () => { if (dead || cur) return; flat = Journey(canvas, opts); cur = flat; flat.setTarget(target); flat.jumpTo(count); root.classList.remove('j3wait'); };
+    const want3 = !/[?&]jr2d\b|[?&]jr2\b/.test(location.search) && window.WebGL2RenderingContext && (/[?&]j3\b/.test(location.search) || !softwareGL());
+    if (want3) {
+      root.classList.add('j3wait'); canvas.style.visibility = 'hidden';
+      const giveUp = setTimeout(() => { canvas.style.visibility = ''; startFlat(); }, 9000);
+      import('./j3d.min.js').then((m) => dead || cur ? null : m.create(root, Object.assign({}, opts, { target, drawShoe }))).then((j) => {
+        clearTimeout(giveUp); if (!j) return; if (dead || cur) { j.stop(); return; }
+        j.setTarget(target); j.jumpTo(count); canvas.style.display = 'none'; root.classList.remove('j3wait'); root.classList.add('gpu', 'j3on'); cur = j;
+      }).catch((e) => { console.warn('3D journey unavailable', e); clearTimeout(giveUp); canvas.style.visibility = ''; startFlat(); });
+    } else startFlat();
     return {
-      set(n) { count = n; cur.set(n); }, jumpTo(n) { count = n; cur.jumpTo(n); }, setTarget(n) { target = n; cur.setTarget(n); },
-      stop() { dead = true; cur.stop(); if (cur !== flat) flat.stop(); }
+      set(n) { count = n; if (cur) cur.set(n); }, jumpTo(n) { count = n; if (cur) cur.jumpTo(n); }, setTarget(n) { target = n; if (cur) cur.setTarget(n); },
+      stop() { dead = true; if (cur) cur.stop(); }
     };
   }
   window.Journey = Journey3;
