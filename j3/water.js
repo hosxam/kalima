@@ -121,7 +121,7 @@ function deep(ctx) {
   scatter(ctx, bush(133, lin(0.7, 0.3, 0.35), lin(0.95, 0.55, 0.5)), kelp.slice(0, 110).map((k) => [k[0], k[1], k[2], 1 + k[3] * 0.25, k[4], 0]));
   scatter(ctx, bush(134, lin(0.8, 0.5, 0.2), lin(1, 0.75, 0.35)), kelp.slice(110).map((k) => [k[0], k[1], k[2], 1 + k[3] * 0.2, k[4], 0]));
   scatter(ctx, rock(132, lin(0.3, 0.32, 0.3), lin(0.45, 0.45, 0.4)), Array.from({ length: 60 }, () => { const x = (R() - 0.5) * 140, z = -40 + R() * 170; return [x, -112 + fbm(x * 0.03, z * 0.03) * 14, z, 1 + R() * 4, R() * 6, 0]; }), { flat: true });
-  const cam = ctx.camera, A = arms(ctx, { sleeve: lin(0.1, 0.12, 0.16) });
+  const cam = ctx.camera, A = arms(ctx, { sleeve: lin(0.06, 0.2, 0.24), glow: 0.4 });
   const pos = () => { const p = ctx.p; return new THREE.Vector3(Math.sin(p * 5) * 2, lerp(Y0, -1.2, ease(clamp(p * 1.02, 0, 1))), p * ZL); };
   fishSchool(ctx, fishGeo(0.45, lin(0.85, 0.88, 0.9), lin(0.4, 0.5, 0.6)), 70, (t) => { const c = pos(); return new THREE.Vector3(c.x + 3, c.y + 4, c.z + 14); }, { seed: 3, r: 4, speed: 0.6 });
   fishSchool(ctx, fishGeo(0.4, lin(1, 0.85, 0.4), lin(0.9, 0.5, 0.2)), 50, (t) => { const c = pos(); return new THREE.Vector3(c.x - 5, Math.min(-4, c.y + 8), c.z + 22); }, { seed: 4, r: 3, speed: -0.7 });
@@ -130,7 +130,13 @@ function deep(ctx) {
   const bubbles = particles(ctx, { count: 70, box: [1, 1, 1], vel: [0, 2.2, 0], jitter: 0.4, life: 3, color: new THREE.Color(0.9, 1, 1), size: 10, ring: true, origin: () => [cam.position.x, cam.position.y - 0.4, cam.position.z + 0.6] });
   const snow = particles(ctx, { count: 200, box: [20, 16, 20], vel: [0, -0.15, 0], jitter: 0.1, life: 8, color: new THREE.Color(0.6, 0.75, 0.8), size: 12, normal: true });
   let topT = -1;
-  const sL = new THREE.Vector3(-0.3, -0.6, -0.12), sR = new THREE.Vector3(0.3, -0.6, -0.12), hL = new THREE.Vector3(), hR = new THREE.Vector3();
+  const sL = new THREE.Vector3(-0.2, -0.3, 0.02), sR = new THREE.Vector3(0.2, -0.3, 0.02);
+  // breaststroke keyframes (camera space, for the right hand; the left mirrors): wrist, finger direction, palm normal
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const KS = [[0, V3(0.1, -0.24, -0.56), V3(0.05, 0.25, -1), V3(0, -1, 0.15)], [0.3, V3(0.24, -0.2, -0.56), V3(0.45, 0.15, -1), V3(0.7, -0.6, 0)],
+    [0.56, V3(0.4, -0.22, -0.42), V3(0.6, -0.2, -0.8), V3(0.35, -0.3, 0.9)], [0.8, V3(0.12, -0.33, -0.34), V3(-0.3, 0.35, -0.9), V3(-0.85, -0.2, 0.3)],
+    [1, V3(0.1, -0.24, -0.56), V3(0.05, 0.25, -1), V3(0, -1, 0.15)]];
+  const kf = (k, j) => { let i = 0; while (i < KS.length - 2 && k > KS[i + 1][0]) i++; const a = KS[i], b = KS[i + 1], u = ease(clamp((k - a[0]) / (b[0] - a[0]), 0, 1)); return a[j].clone().lerp(b[j], u); };
   ctx.onFrame((t) => {
     const c = pos(), k = clamp(ctx.since / 0.9, 0, 1);
     if (st.count >= st.target) { if (topT < 0) topT = t; } else topT = -1;
@@ -140,9 +146,9 @@ function deep(ctx) {
     cam.rotation.set(lerp(0.55 - ctx.p * 0.3, 0.02, top), Math.PI + Math.sin(t * 0.3) * 0.05, Math.sin(t * 0.5) * 0.02);
     uw(cam.position.y);
     // breaststroke: reach forward together, sweep out and back
-    const s = Math.sin(k * Math.PI), fw = k < 0.35 ? k / 0.35 : 1 - (k - 0.35) / 0.65;
-    hL.set(lerp(-0.1, -0.52, s), lerp(-0.4, -0.3, s), lerp(-0.8 * fw - 0.45, -0.5, s)); hR.set(-hL.x, hL.y, hL.z);
-    A.place(A.L, sL, hL, -0.4); A.place(A.R, sR, hR, 0.4); A.group.visible = top < 0.9;
+    const kk = st.steps ? k : 1, w = kf(kk, 1), fd = kf(kk, 2), pn = kf(kk, 3), mx = (v) => V3(-v.x, v.y, v.z);
+    A.hold(A.R, sR, w, fd, pn, 0.15, V3(0.8, -1, 0.2)); A.hold(A.L, sL, mx(w), mx(fd), mx(pn), 0.15, V3(-0.8, -1, 0.2));
+    A.group.visible = top < 0.9;
     sh.children.forEach((m, i) => { m.position.set(c.x + (i - 4) * 5 + Math.sin(t * 0.2 + i) * 2, -45, c.z + 18 + (i % 3) * 7); m.rotation.set(0, Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z), 0.25); });
     sh.userData.mat.uniforms.uA.value = 0.1 + 0.15 * smooth(-90, -10, cam.position.y);
     bubbles.on = cam.position.y < -0.5; snow.on = cam.position.y < -1;

@@ -5,24 +5,66 @@ import { THREE, clamp, lerp, smooth, ease, rng, lin, vn, fbm, ridged, atmo, appl
 /* hands on a rope or a ladder, the camera rising with each pull, then over the top */
 function makeClimb(ctx, cfg) {
   const st = ctx.state, cam = ctx.camera, A = arms(ctx, cfg.armsOpt || {});
-  const sL = new THREE.Vector3(-0.3, -0.66, -0.16), sR = new THREE.Vector3(0.3, -0.66, -0.16), hL = new THREE.Vector3(), hR = new THREE.Vector3();
-  let topT = -1;
+  cam.fov = cfg.fov || 74; cam.updateProjectionMatrix();
+  const STEP = cfg.rung || 0.28, HI = cfg.hi ?? 0.24, LO = -0.04, RUNG = cfg.rung || 0;
+  const sL = new THREE.Vector3(), sR = new THREE.Vector3(), wv = new THREE.Vector3(), fv = new THREE.Vector3(), pv = new THREE.Vector3();
+  const right = new THREE.Vector3(), fwd = new THREE.Vector3(), q = new THREE.Quaternion(), eu = new THREE.Euler(), inv = new THREE.Matrix4();
+  const AX = new THREE.Vector3(1, 0, 0), NV = new THREE.Vector3(0, 0, 1);
+  const poleL = new THREE.Vector3(-0.45, -1, 0.1), poleR = new THREE.Vector3(0.45, -1, 0.1);
+  // each hand's height relative to the eyes; the gripping hand is pinned to the rope, so it sinks as the body climbs past it,
+  // while the free hand opens, swings up beside it and closes higher
+  const H = [{ r: HI, from: HI, to: HI }, { r: (HI + LO) / 2, from: 0, to: 0 }];
+  let lastSteps = st.steps, topT = -1, free = -1, prevY = null, done = true, t0 = -10;
+  ctx.climb = { H, get free() { return free; }, get done() { return done; } };
+  const y0 = () => Math.max(cfg.y0, cfg.y1 - st.target * STEP);
+  const camY = (p) => lerp(y0(), cfg.y1, p);
+  const snapW = (y) => RUNG ? Math.round((y - cfg.rung0) / RUNG) * RUNG + cfg.rung0 + 0.02 : y;
   ctx.onFrame((t) => {
-    const p = ctx.p, k = clamp(ctx.since / 0.5, 0, 1), e = ease(k), par = st.steps % 2;
+    const p = ctx.p; let k = clamp((t - t0) / 0.6, 0, 1), e = ease(k);
     if (st.count >= st.target) { if (topT < 0) topT = t; } else topT = -1;
     const top = topT < 0 ? 0 : ease(clamp((t - topT) / 2.6, 0, 1));
-    const y = lerp(cfg.y0, cfg.y1, p) + Math.sin(k * Math.PI) * 0.04;
+    const y = camY(p) + Math.sin(k * Math.PI) * 0.025;
     const c = cfg.camAt(y, top, t);
     cam.position.copy(c.pos); cam.rotation.set(c.pitch, c.yaw, c.roll || 0); cam.updateMatrixWorld();
-    // hands grip the rope (or rails) above your head: one pulls down while the other reaches up
-    const g = cfg.grip; // world x/z of the rope, and the side offset for a ladder
-    const hiY = 0.78, loY = 0.22;
-    const yA = lerp(hiY, loY, e), yB = lerp(loY, hiY, e), out = Math.sin(e * Math.PI) * 0.1;
-    const left = par ? [yA, 0] : [yB, out], right = par ? [yB, out] : [yA, 0];
-    const drop = top * 1.4;
-    hL.set(g.x - g.w, cam.position.y + left[0] - drop, g.z - left[1]); hR.set(g.x + g.w, cam.position.y + right[0] - drop, g.z - right[1]);
-    cam.worldToLocal(hL); cam.worldToLocal(hR);
-    A.place(A.L, sL, hL, -0.3); A.place(A.R, sR, hR, 0.3);
+    q.setFromEuler(eu.set(0, c.yaw, 0)); right.set(1, 0, 0).applyQuaternion(q); fwd.set(0, 0, -1).applyQuaternion(q);
+    const cy = camY(p), dy = prevY === null || Math.abs(cy - prevY) > 2 ? 0 : cy - prevY; prevY = cy;
+    // pinned hands sink with the climb (and rise if the count goes back)
+    H.forEach((h, i) => { if (i !== free || done) h.r = clamp(h.r - dy, LO - 0.12, HI + 0.2); });
+    // a new tap starts a pull; if the body is still well behind the count (fast taps), keep pulling hand over hand on our own
+    const behind = camY(clamp(st.count / st.target, 0, 1)) - cy;
+    if (st.steps !== lastSteps || (done && behind > 0.08 && top === 0)) {
+      if (free >= 0 && !done) H[free].r = lerp(H[free].from, H[free].to, e);
+      lastSteps = st.steps; done = false; t0 = t; k = 0; e = 0;
+      free = H[0].r < H[1].r ? 0 : 1;
+      H[free].from = H[free].r;
+    }
+    if (free >= 0 && !done) {
+      const o = H[1 - free];
+      // aim where the body will be once this pull lands
+      const lift = Math.min(behind, STEP);
+      let to = Math.max(HI + lift, o.r + (RUNG || 0.15));
+      if (RUNG) to = snapW(cy + to) - cy;
+      H[free].to = Math.min(to, 0.48);
+      H[free].from -= dy; // its start point is on the rope too
+      if (k >= 1) { H[free].r = H[free].to; done = true; }
+    }
+    const sh = (sv, sd) => sv.copy(c.pos).addScaledVector(right, sd * 0.19).addScaledVector(fwd, 0.03).add(new THREE.Vector3(0, -0.26, 0));
+    sh(sL, -1); sh(sR, 1);
+    cam.worldToLocal(sL); cam.worldToLocal(sR); inv.copy(cam.matrixWorld).invert();
+    const g = cfg.grip;
+    [A.L, A.R].forEach((arm, i) => {
+      const side = i ? 1 : -1, moving = i === free && !done;
+      const r = moving ? lerp(H[i].from, H[i].to, e) : H[i].r;
+      const sw = moving ? Math.sin(e * Math.PI) : 0;
+      // where the hand closes: on its own side of the rope / rung; the free hand swings a little out and back as it passes the other
+      const ax = cfg.ladder ? AX : right, nv = cfg.ladder ? NV : fwd;
+      const G = new THREE.Vector3(g.x, c.pos.y + r - top * 1.8, g.z).addScaledVector(ax, (cfg.ladder ? g.w : 0) * side + side * sw * 0.07).addScaledVector(nv, -sw * 0.08);
+      if (cfg.ladder) { fv.set(0, 1, 0).addScaledVector(NV, -0.25).normalize(); pv.copy(NV).addScaledVector(fv, -0.2).normalize(); }
+      else { fv.copy(right).multiplyScalar(-side * 0.72).add(new THREE.Vector3(0, 0.7, 0)).normalize(); pv.copy(fwd); }
+      wv.copy(G).addScaledVector(nv, -0.048).addScaledVector(fv, -0.072);
+      cam.worldToLocal(wv); fv.transformDirection(inv); pv.transformDirection(inv);
+      A.hold(arm, i ? sR : sL, wv, fv, pv, moving ? 1 - sw * 0.9 : 1, i ? poleR : poleL);
+    });
     A.group.visible = top < 0.98;
     applyAtmo(ctx, cfg.A, cfg.B, cfg.atmoT ? cfg.atmoT(ctx.U.uG.value, top) : ctx.U.uG.value);
     if (cfg.frame) cfg.frame(t, y, top);
@@ -102,7 +144,7 @@ function well(ctx) {
   makeClimb(ctx, {
     y0: BOT + 2.4, y1: -0.2, A, B: A,
     grip: { x: 0, z: 0.1, w: 0.03 },
-    camAt: (y, top) => ({ pos: new THREE.Vector3(lerp(0, -0.9, top), lerp(y, 1.9, top), lerp(-0.5, -1.3, top)), pitch: lerp(0.95, -0.06, top), yaw: lerp(Math.PI, Math.PI - 0.5, top) }),
+    camAt: (y, top) => ({ pos: new THREE.Vector3(lerp(0, -0.9, top), lerp(y, 1.9, top), lerp(-0.4, -1.3, top)), pitch: lerp(0.34, -0.06, top), yaw: lerp(Math.PI, Math.PI - 0.5, top) }),
     frame: (t, y, top) => { sh.userData.mat.uniforms.uA.value = 0.14 * (1 - top); }
   });
   return { g: (p) => p };
@@ -150,9 +192,9 @@ function lighthouse(ctx) {
   const rain = particles(ctx, { count: 600, box: [14, 18, 14], vel: [-1.5, -16, 0], jitter: 0.5, life: 1.2, color: new THREE.Color(0.7, 0.75, 0.85), size: 14, normal: true, origin: () => [ctx.camera.position.x, ctx.camera.position.y + 4, ctx.camera.position.z + 4] });
   let flash = 0, nextFlash = 2;
   makeClimb(ctx, {
-    y0: 0.2, y1: TOP - 1.2, A, B, ladder: true, atmoT: (g) => smooth(0.25, 0.9, g),
-    grip: { x: 0, z: 0, w: 0.26 },
-    camAt: (y, top, t) => ({ pos: new THREE.Vector3(Math.sin(t * 0.7) * 0.02, lerp(y, TOP + 2.0, top), lerp(-0.62, -0.2, top)), pitch: lerp(0.68, -0.05, top), yaw: lerp(Math.PI + 0.5, Math.PI - 0.55, top) }),
+    y0: 0.2, y1: TOP - 1.2, A, B, ladder: true, rung: 0.32, rung0: -2, hi: 0.3, atmoT: (g) => smooth(0.25, 0.9, g),
+    grip: { x: 0, z: 0, w: 0.08 },
+    camAt: (y, top, t) => ({ pos: new THREE.Vector3(Math.sin(t * 0.7) * 0.02, lerp(y, TOP + 2.0, top), lerp(-0.5, -0.2, top)), pitch: lerp(0.34, -0.05, top), yaw: lerp(Math.PI, Math.PI - 0.55, top) }),
     frame: (t) => {
       const g = ctx.U.uG.value; rain.mat.uniforms.uAlpha.value = 0.55 * (1 - smooth(0.3, 0.75, g));
       if (t > nextFlash && g < 0.6) { flash = 1; nextFlash = t + 3 + Math.random() * 6; }
@@ -211,7 +253,7 @@ function cliff(ctx) {
   makeClimb(ctx, {
     y0: -8, y1: TOP - 1.7, A, B,
     grip: { x: 0, z: -1.15, w: 0.03 },
-    camAt: (y, top) => ({ pos: new THREE.Vector3(0, lerp(y, TOP + 1.7, top), lerp(-1.75, 3.5, top)), pitch: lerp(0.8, -0.12, top), yaw: Math.PI }),
+    camAt: (y, top) => ({ pos: new THREE.Vector3(0, lerp(y, TOP + 1.7, top), lerp(-1.65, 3.5, top)), pitch: lerp(0.34, -0.12, top), yaw: Math.PI }),
     atmoT: (g) => smooth(0.2, 0.9, g)
   });
   return { g: (p) => p };

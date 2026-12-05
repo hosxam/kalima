@@ -2,6 +2,7 @@
    plants that grow with progress, flames that die down, particles, first-person arms and props. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 export { THREE, mergeGeometries };
 
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -364,26 +365,85 @@ export function rays(ctx, n, opt = {}) {
 
 /* ---------- first-person arms ---------- */
 export function arms(ctx, opt = {}) {
-  const skin = new THREE.MeshStandardMaterial({ color: opt.skin || lin(0.74, 0.54, 0.42), roughness: 0.75 });
-  const cloth = new THREE.MeshStandardMaterial({ color: opt.sleeve || lin(0.22, 0.27, 0.36), roughness: 0.9 });
+  const skinC = opt.skin || lin(0.74, 0.54, 0.42), clothC = opt.sleeve || lin(0.22, 0.27, 0.36), gl = opt.glow ?? 0.14;
+  // a little self-light so your own hands stay readable in dark worlds (caves, storms, the deep)
+  const skin = new THREE.MeshStandardMaterial({ color: skinC, roughness: 0.72, emissive: skinC.clone().multiplyScalar(gl) });
+  const cloth = new THREE.MeshStandardMaterial({ color: clothC, roughness: 0.9, emissive: clothC.clone().multiplyScalar(gl * 0.7) });
+  const UA = opt.upper || 0.36, FA = opt.fore || 0.32;
+  // an arm: an upper sleeve (shoulder to elbow), a forearm with a cuff (elbow to wrist), and a hand with jointed fingers and a thumb
   const mk = (side) => {
-    const g = new THREE.Group();
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.058, 0.5, 12), cloth); sleeve.rotation.x = Math.PI / 2; sleeve.position.z = 0.33; g.add(sleeve);
-    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.3, 4, 12), skin); fore.rotation.x = Math.PI / 2; fore.position.z = -0.04; g.add(fore);
-    const hand = new THREE.Group(); hand.position.z = -0.25; g.add(hand);
-    const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), skin); palm.scale.set(0.045, 0.03, 0.058); hand.add(palm);
-    const fingers = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.05, 4, 8), skin); fingers.scale.set(2.0, 1, 1); fingers.rotation.x = Math.PI / 2 + 1.2; fingers.position.set(0, -0.022, -0.055); hand.add(fingers);
-    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.04, 3, 6), skin); thumb.rotation.set(Math.PI / 2, 0, side * 0.8); thumb.position.set(side * 0.04, 0.005, -0.03); hand.add(thumb);
-    g.userData = { hand, side }; return g;
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.06, 1, 12, 1, false), cloth);
+    const fore = new THREE.Group();
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, FA * 0.4, 12), cloth); cuff.position.y = FA * 0.2; fore.add(cuff);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.037, FA, 12), skin); arm.position.y = FA * 0.5; fore.add(arm);
+    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.054, 10, 8), cloth); fore.add(elbow);
+    const hand = new THREE.Group();
+    const wrist = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), skin); hand.add(wrist);
+    const pg = new RoundedBoxGeometry(0.074, 0.082, 0.032, 4, 0.0155), pp = pg.attributes.position;
+    // a hand, not a brick: narrower at the wrist, domed across the back, the knuckle edge slightly rounded
+    for (let i = 0; i < pp.count; i++) {
+      const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), v = (y + 0.041) / 0.082;
+      pp.setX(i, x * (0.74 + 0.26 * Math.min(1, v * 1.3)));
+      if (z > 0) pp.setZ(i, z + 0.007 * (1 - Math.min(1, (x / 0.037) ** 2)));
+      pp.setY(i, y - 0.006 * (x / 0.037) ** 2 * (v > 0.5 ? 1 : 0));
+    }
+    pg.computeVertexNormals();
+    const palm = new THREE.Mesh(pg, skin); palm.position.set(0, 0.046, 0.002); hand.add(palm);
+    const knuck = new THREE.Mesh(new THREE.CapsuleGeometry(0.0125, 0.052, 3, 8), skin); knuck.rotation.z = Math.PI / 2; knuck.position.set(0, 0.086, 0.006); hand.add(knuck);
+    const fingers = [];
+    for (let i = 0; i < 4; i++) {
+      const f = new THREE.Group(); f.position.set((i - 1.5) * 0.0195 * -side, 0.086 - Math.abs(i - 1.2) * 0.004, 0); hand.add(f);
+      const len = [0.024, 0.028, 0.026, 0.02][i];
+      const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.0108, len, 3, 8), skin); a.position.y = len * 0.55; f.add(a);
+      const k = new THREE.Group(); k.position.y = len + 0.008; f.add(k);
+      const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.0097, len * 0.8, 3, 8), skin); b.position.y = len * 0.45; k.add(b);
+      f.userData.k = k; fingers.push(f);
+    }
+    // the thumb sits on the index side (toward local +X for the right hand, -X for the left)
+    const th = new THREE.Group(); th.position.set(side * 0.034, 0.028, -0.008); hand.add(th);
+    const tb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0115, 0.036, 3, 6), skin); tb.position.y = 0.022; th.add(tb);
+    const g = new THREE.Group(); g.add(upper, fore, hand);
+    g.userData = { upper, fore, hand, fingers, thumb: th, side };
+    return g;
   };
   const L = mk(-1), R = mk(1), grp = new THREE.Group(); grp.add(L, R); ctx.camera.add(grp); ctx.scene.add(ctx.camera);
   grp.traverse((o) => { if (o.isMesh) { o.renderOrder = 20; o.frustumCulled = false; } });
-  // place an arm so its hand is at point h (camera space), shoulder at s
-  const place = (arm, s, h, roll = 0) => {
-    const dir = new THREE.Vector3().subVectors(s, h).normalize(); arm.position.copy(h).addScaledVector(dir, 0.25);
-    arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir); arm.rotateZ(roll);
+  const d = new THREE.Vector3(), E = new THREE.Vector3(), Wc = new THREE.Vector3(), P = new THREE.Vector3(), m = new THREE.Matrix4(), X = new THREE.Vector3(), Yv = new THREE.Vector3(), Z = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  // core: shoulder s, wrist w, the hand's finger direction fd and palm normal pn (all camera space); grip 0 open .. 1 closed
+  const hold = (arm, s, w, fd, pn, grip = 1, pole = null) => {
+    const u = arm.userData;
+    d.subVectors(w, s); const dist = clamp(d.length(), 0.08, (UA + FA) * 0.995); d.normalize();
+    const along = (UA * UA - FA * FA + dist * dist) / (2 * dist), hgt = Math.sqrt(Math.max(0, UA * UA - along * along));
+    if (pole) P.copy(pole); else P.set(u.side * 0.8, -1, 0.35);
+    P.addScaledVector(d, -P.dot(d)); if (P.lengthSq() < 1e-6) P.set(u.side, 0, 0); P.normalize();
+    E.copy(s).addScaledVector(d, along).addScaledVector(P, hgt);
+    Wc.copy(s).addScaledVector(d, dist);
+    between(u.upper, s, E);
+    u.fore.position.copy(E); u.fore.quaternion.setFromUnitVectors(up, Yv.subVectors(Wc, E).normalize());
+    // hand: Y = finger direction, palm faces -Z... i.e. local -Z is the palm normal
+    Yv.copy(fd).normalize(); Z.copy(pn).negate(); Z.addScaledVector(Yv, -Z.dot(Yv)).normalize(); X.crossVectors(Yv, Z).normalize();
+    m.makeBasis(X, Yv, Z); u.hand.quaternion.setFromRotationMatrix(m); u.hand.position.copy(Wc);
+    u.fingers.forEach((f, i) => { f.rotation.x = -(0.15 + grip * 1.2) - i * 0.05 * grip; f.userData.k.rotation.x = -(0.15 + grip * 1.25); });
+    u.thumb.rotation.set(-0.35 - grip * 0.7, 0, -u.side * (0.55 - grip * 0.25));
   };
-  return { group: grp, L, R, place };
+  // legacy: place the hand's grip point at h (camera space), shoulder s; the hand carries on from the forearm
+  const fd = new THREE.Vector3(), pn = new THREE.Vector3(), w = new THREE.Vector3();
+  const place = (arm, s, h, roll = 0, grip = 1) => {
+    const side = arm.userData.side;
+    fd.subVectors(h, s).normalize(); w.copy(h).addScaledVector(fd, -0.075);
+    pn.set(-side * Math.cos(roll) * 0.9, -0.35, 0).addScaledVector(fd, 0.0); pn.addScaledVector(fd, -pn.dot(fd));
+    if (pn.lengthSq() < 1e-4) pn.set(0, -1, 0);
+    hold(arm, s, w, fd, pn.normalize(), grip);
+  };
+  // grip a shaft (handle, pole) of axis u at point G, the palm facing pn0 (made square to the shaft), thumb toward +u (th = 1) or -u
+  const sZ = new THREE.Vector3(), sY = new THREE.Vector3(), sW = new THREE.Vector3(), sP = new THREE.Vector3();
+  const shaft = (arm, s, G, u, pn0, th = 1, pole = null, grip = 1) => {
+    sP.copy(pn0).addScaledVector(u, -pn0.dot(u)).normalize(); sZ.copy(sP).negate();
+    sY.crossVectors(sZ, u).multiplyScalar(th * arm.userData.side).normalize();
+    sW.copy(G).addScaledVector(sP, -0.045).addScaledVector(sY, -0.066);
+    hold(arm, s, sW, sY, sP, grip, pole);
+  };
+  return { group: grp, L, R, place, hold, shaft, reach: UA + FA };
 }
 
 /* ---------- a tube with changing elliptical cross-sections along a path (for animal necks, heads) ---------- */
@@ -408,6 +468,7 @@ export function between(mesh, a, b) { const d = new THREE.Vector3().subVectors(b
 /* ---------- the rowing boat you sit in: hull, gunwales, seat, two oars that row with each count ---------- */
 export function boat(ctx, opt = {}) {
   const cam = ctx.camera, grp = new THREE.Group();
+  cam.fov = opt.fov || 72; cam.updateProjectionMatrix();
   const woodC = opt.wood || lin(0.3, 0.19, 0.11), darkC = lin(0.17, 0.1, 0.06);
   // hull surface: stern behind you, a pointed bow rising ahead
   const NT = 26, NA = 14, pos = [], col = [], idx = [], rim = [[], []];
@@ -429,36 +490,65 @@ export function boat(ctx, opt = {}) {
   const seat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 0.24), dark); seat.position.set(0, -0.7, -1.15); grp.add(seat);
   const floor = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, 2.4), dark); floor.position.set(0, -0.86, -0.6); grp.add(floor);
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.32, 8), dark); stem.position.set(0, -0.42, -2.48); stem.rotation.x = -0.35; grp.add(stem);
-  // oars
-  const oarM = new THREE.MeshStandardMaterial({ color: lin(0.58, 0.42, 0.26), roughness: 0.7 });
-  const oars = [-1, 1].map((s) => {
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 1, 8), oarM), blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.62), oarM);
-    const lock = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 6, 12), dark); lock.position.set(s * 0.5, -0.6, -1.25); grp.add(shaft, blade, lock);
-    return { s, shaft, blade, lock: new THREE.Vector3(s * 0.5, -0.6, -1.25) };
-  });
-  const A = opt.hands ? arms(ctx, { sleeve: opt.sleeve || lin(0.26, 0.3, 0.38) }) : null;
+  // a single-blade paddle, stroked on alternate sides, with both hands on it
+  const oarM = new THREE.MeshStandardMaterial({ color: lin(0.58, 0.42, 0.26), roughness: 0.65 });
+  const paddle = new THREE.Group();
+  const LP = 1.5; // blade centre to grip
+  { const bg = new THREE.CylinderGeometry(1, 1, 1, 16, 4); const bp = bg.attributes.position; // a flat, rounded blade
+    for (let i = 0; i < bp.count; i++) { const y = bp.getY(i), r = y < -0.3 ? Math.sqrt(Math.max(0, 1 - ((y + 0.3) / 0.2) ** 2)) : 1 - (y + 0.3) * 0.55; bp.setX(i, bp.getX(i) * 0.095 * Math.max(0.15, r)); bp.setZ(i, bp.getZ(i) * 0.012); bp.setY(i, y * 0.5); }
+    bg.computeVertexNormals(); const blade = new THREE.Mesh(bg, oarM); paddle.add(blade); }
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, LP - 0.2, 10), oarM); shaft.position.y = 0.2 + (LP - 0.2) / 2; paddle.add(shaft);
+  const tgrip = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.09, 4, 8), dark); tgrip.rotation.z = Math.PI / 2; tgrip.position.y = LP; paddle.add(tgrip);
+  grp.add(paddle);
+  const A = arms(ctx, { sleeve: opt.sleeve || lin(0.26, 0.3, 0.38), upper: 0.41, fore: 0.39 });
   grp.traverse((o) => { if (o.isMesh) { o.renderOrder = 20; o.frustumCulled = false; } });
   cam.add(grp); ctx.scene.add(cam);
   const splash = particles(ctx, { count: 90, box: [0.1, 0.1, 0.1], respawn: false, gravity: 7, color: new THREE.Color(0.9, 1, 1.1), size: 26, normal: true, origin: () => [0, -999, 0] });
-  const B = new THREE.Vector3(), Hd = new THREE.Vector3(), tmp = new THREE.Vector3(), sL = new THREE.Vector3(-0.3, -0.66, -0.1), sR = new THREE.Vector3(0.3, -0.66, -0.1);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  // poses for a stroke on side s: blade aim point B and grip T (camera space)
+  const pose = (ph, s, W) => {
+    if (ph === 'catch') return [V(s * 0.72, W - 0.08, -2.6), V(s * 0.04, -0.2, -0.86)];
+    if (ph === 'exit') return [V(s * 0.8, W - 0.08, -1.4), V(s * 0.2, -0.3, -0.66)];
+    if (ph === 'air') return [V(s * 0.86, W + 0.3, -2.1), V(s * 0.08, -0.2, -0.8)];
+    return [V(s * 0.72, W + 0.22, -2.5), V(s * 0.05, -0.2, -0.86)]; // rest, poised to catch
+  };
+  const bez = (a, m, b, u) => a.clone().multiplyScalar((1 - u) * (1 - u)).addScaledVector(m, 2 * u * (1 - u)).addScaledVector(b, u * u);
+  const curB = V(0.7, -0.82, -1.55), curT = V(0.04, -0.19, -0.76), fromB = curB.clone(), fromT = curT.clone();
+  let side = 1, lastN = ctx.state.steps, prevSide = 1;
+  const sL = V(-0.2, -0.32, -0.22), sR = V(0.2, -0.32, -0.22), u = V(0, 0, 0), Gl = V(0, 0, 0), Z = V(0, 0, 0), Y = V(0, 0, 0), c = V(0, 0, 0), w = V(0, 0, 0), fwdC = V(0, 0, -1), tmp = V(0, 0, 0), q = new THREE.Quaternion();
   let wasIn = false;
   return {
     group: grp,
     // k: 0..1 through one stroke (1 = resting); waterY: the water height in camera space
     update(k, t, waterY = -0.98) {
-      const drive = k < 0.62, u = drive ? ease(k / 0.62) : ease((k - 0.62) / 0.38);
-      const z = drive ? lerp(-4.3, -2.5, u) : lerp(-2.5, -4.3, u), y = drive ? waterY - 0.02 : lerp(waterY + 0.05, waterY + 0.28, Math.sin(u * Math.PI)) ;
-      const rest = k >= 1;
-      for (const o of oars) {
-        B.set(o.s * (rest ? 0.95 : lerp(0.9, 1.15, drive ? u : 1 - u)), rest ? waterY + 0.16 : y, rest ? -4.0 : z);
-        Hd.copy(o.lock).sub(B).normalize().multiplyScalar(A ? 0.7 : 0.12).add(o.lock);
-        between(o.shaft, Hd, B);
-        o.blade.position.copy(B).addScaledVector(tmp.copy(B).sub(o.lock).normalize(), 0.22);
-        { const zA = tmp.clone().negate(), xA = new THREE.Vector3(0, 1, 0).cross(zA).normalize(), yA = new THREE.Vector3().crossVectors(zA, xA); o.blade.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xA, yA, zA)); }
-        if (A) A.place(o.s < 0 ? A.L : A.R, o.s < 0 ? sL : sR, Hd, o.s * 0.3);
-      }
-      const inW = drive && k > 0.02;
-      if (inW && !wasIn) for (const o of oars) { tmp.set(o.s * 0.9, waterY, -4.25); cam.localToWorld(tmp); splash.burst(tmp.x, tmp.y, tmp.z, 12, 1.2, 1.6); }
+      const W = waterY, n = ctx.state.steps;
+      if (n !== lastN) { lastN = n; prevSide = side; side = n % 2 ? 1 : -1; fromB.copy(curB); fromT.copy(curT); }
+      const s = side;
+      // switch sides over the bow (if needed) -> catch -> pull back alongside the hull -> lift out and swing forward
+      const SW = 0.2, DR = 0.62;
+      if (k >= 1) { const [b, tt] = pose('rest', s, W); curB.lerp(b, 0.1); curT.lerp(tt, 0.1); }
+      else if (k < SW) { const e = ease(k / SW), [b, tt] = pose('catch', s, W); const mB = prevSide !== s ? V(0, W + 0.55, -1.6) : fromB.clone().lerp(b, 0.5).add(V(0, 0.1, 0)), mT = fromT.clone().lerp(tt, 0.5).add(V(0, 0.05, 0)); curB.copy(bez(fromB, mB, b, e)); curT.copy(bez(fromT, mT, tt, e)); }
+      else if (k < DR) { const e = ease((k - SW) / (DR - SW)), [b0, t0] = pose('catch', s, W), [b1, t1] = pose('exit', s, W); curB.copy(b0.lerp(b1, e)); curT.copy(t0.lerp(t1, e)); }
+      else { const e = ease((k - DR) / (1 - DR)), [b0, t0] = pose('exit', s, W), [bm, tm] = pose('air', s, W), [b1, t1] = pose('rest', s, W); curB.copy(bez(b0, bm, b1, e)); curT.copy(bez(t0, tm, t1, e)); }
+      // the paddle: its axis from the blade up to the grip, the blade face square to the stroke
+      u.subVectors(curT, curB).normalize();
+      const bladeC = Gl.copy(curT).addScaledVector(u, -LP).clone();
+      paddle.position.copy(bladeC);
+      Z.copy(fwdC).addScaledVector(u, -fwdC.dot(u)).normalize(); c.crossVectors(u, Z).normalize();
+      paddle.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(c, u, Z));
+      // hands: the top hand caps the grip, the lower hand (stroke side) holds the shaft
+      const top = s > 0 ? A.L : A.R, low = s > 0 ? A.R : A.L;
+      Y.copy(Z); // fingers wrap forward over the grip
+      w.copy(curT).addScaledVector(u, 0.035).addScaledVector(Y, -0.06);
+      A.hold(top, s > 0 ? sL : sR, w, Y, tmp.copy(u).negate(), 1, V(-s * 0.5, -1, 0.2));
+      Gl.copy(curT).addScaledVector(u, -0.46);
+      const pn = V(0, 0, 0).copy(fwdC).addScaledVector(u, -fwdC.dot(u)).normalize(); // palm toward the shaft, from behind it
+      Y.crossVectors(pn.clone().negate(), u).multiplyScalar(-s).normalize();
+      w.copy(Gl).addScaledVector(pn, -0.045).addScaledVector(Y, -0.065);
+      A.hold(low, s > 0 ? sR : sL, w, Y, pn, 1, V(s * 0.8, -1, 0.3));
+      const inW = k > SW && k < DR;
+      if (inW && !wasIn) { tmp.set(s * 0.7, W, -2.5); cam.localToWorld(tmp); splash.burst(tmp.x, tmp.y, tmp.z, 14, 1.2, 1.6); }
+      if (!inW && wasIn) { tmp.set(s * 0.8, W, -1.5); cam.localToWorld(tmp); splash.burst(tmp.x, tmp.y, tmp.z, 8, 0.8, 1.2); }
       wasIn = inW;
       grp.rotation.z = Math.sin(t * 0.9) * 0.012; grp.position.y = Math.sin(t * 1.3) * 0.012;
     }

@@ -54,7 +54,7 @@ function gold(ctx) {
   const hub = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.07), steel); hub.position.y = 0.54; pick.add(hub);
   pick.traverse((o) => { if (o.isMesh) { o.renderOrder = 21; o.frustumCulled = false; } }); cam.add(pick);
   let endT = -1, hitDone = true;
-  const sL = new THREE.Vector3(-0.3, -0.62, -0.12), sR = new THREE.Vector3(0.3, -0.62, -0.12);
+  const sL = new THREE.Vector3(-0.2, -0.3, 0.03), sR = new THREE.Vector3(0.2, -0.3, 0.03), ax = new THREE.Vector3(), fwdP = new THREE.Vector3(0, 0, -1);
   ctx.onFrame((t, dt) => {
     const k = clamp(ctx.since / 0.55, 0, 1);
     // swing: wind up, strike at k = 0.45, recover
@@ -62,9 +62,11 @@ function gold(ctx) {
     if (k >= 0.45 && !hitDone && st.count < st.target) { hitDone = true; uHit.value = 1; const pt = new THREE.Vector3(0.15, 1.5, 2.1); sparks.burst(pt.x, pt.y, pt.z, 28, 4, 3); }
     if (k < 0.45) hitDone = false;
     uHit.value = Math.max(0, uHit.value - dt * 3);
-    pick.position.set(0.1, -0.52 + Math.sin(-sw) * 0.06, -0.85); pick.rotation.set(-0.45 - sw * 0.85, 0.15, -0.3);
-    const hand = new THREE.Vector3(0, -0.28, 0).applyEuler(pick.rotation).add(pick.position), hand2 = new THREE.Vector3(0, -0.48, 0).applyEuler(pick.rotation).add(pick.position);
-    A2.place(A2.R, sR, hand, 0.4); A2.place(A2.L, sL, hand2, -0.4);
+    pick.position.set(0.06, -0.14 + Math.sin(-sw) * 0.06, -0.8 - Math.max(0, sw) * 0.08); pick.rotation.set(-0.45 - sw * 0.85, 0.15, -0.3);
+    // both hands on the handle, right above left, thumbs toward the head
+    ax.set(0, 1, 0).applyEuler(pick.rotation);
+    const hand = new THREE.Vector3(0, -0.2, 0).applyEuler(pick.rotation).add(pick.position), hand2 = new THREE.Vector3(0, -0.4, 0).applyEuler(pick.rotation).add(pick.position);
+    A2.shaft(A2.R, sR, hand, ax, fwdP, 1, new THREE.Vector3(0.8, -1, 0.2)); A2.shaft(A2.L, sL, hand2, ax, fwdP, 1, new THREE.Vector3(-0.8, -1, 0.2));
     const shake = uHit.value * 0.02;
     cam.position.set((Math.random() - 0.5) * shake, 1.95 + (Math.random() - 0.5) * shake, -4.6); cam.rotation.set(-0.14, Math.PI, 0);
     inner.intensity = ctx.U.uG.value * 4 + uHit.value * 6;

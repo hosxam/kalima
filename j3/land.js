@@ -286,7 +286,7 @@ function ride(ctx) {
   // reins from the bit back to your hands
   const reinM = new THREE.MeshStandardMaterial({ color: lin(0.2, 0.12, 0.07), roughness: 0.6 }), reins = [new THREE.Mesh(new THREE.BufferGeometry(), reinM), new THREE.Mesh(new THREE.BufferGeometry(), reinM)];
   reins.forEach((r) => { r.renderOrder = 21; r.frustumCulled = false; ctx.camera.add(r); });
-  const hands = arms(ctx, { sleeve: lin(0.3, 0.24, 0.18), skin: lin(0.2, 0.13, 0.08) }), sL = new THREE.Vector3(-0.32, -0.7, -0.05), sR = new THREE.Vector3(0.32, -0.7, -0.05);
+  const hands = arms(ctx, { sleeve: lin(0.3, 0.24, 0.18), skin: lin(0.2, 0.13, 0.08) }), sL = new THREE.Vector3(-0.2, -0.32, 0.03), sR = new THREE.Vector3(0.2, -0.32, 0.03);
   const pivot = new THREE.Vector3(0, -1.2, 0.05), tmp = new THREE.Vector3();
   ctx.onFrame((t) => {
     const k = clamp(ctx.since / 0.5, 0, 1), stride = ctx.state.steps ? Math.sin(k * Math.PI * 2) : 0, idle = Math.sin(t * 1.6) * 0.012;
@@ -294,9 +294,13 @@ function ride(ctx) {
     horse.position.set(0, 0.22 + idle + Math.abs(stride) * -0.03, 0);
     horse.rotation.x = stride * 0.07 + idle;
     mane.rotation.z = Math.sin(t * 3 + k * 6) * 0.02; horse.children.forEach((c) => { if (c.userData.ear) c.rotation.z = -c.userData.ear * (0.25 + Math.sin(t * 0.7 + c.userData.ear) * 0.1); });
-    const hy = -0.43 + stride * 0.02;
-    const hL = new THREE.Vector3(-0.12, hy, -0.78), hR = new THREE.Vector3(0.12, hy, -0.78);
-    hands.place(hands.L, sL, hL, -0.3); hands.place(hands.R, sR, hR, 0.3);
+    const hy = -0.27 + stride * 0.02;
+    const hL = new THREE.Vector3(-0.09, hy, -0.62), hR = new THREE.Vector3(0.09, hy, -0.62);
+    // fists closed on the reins, knuckles forward, thumbs up
+    for (const [arm, sh, h, sd] of [[hands.L, sL, hL, -1], [hands.R, sR, hR, 1]]) {
+      const fd = new THREE.Vector3(-sd * 0.25, 0.2, -1).normalize(), pn = new THREE.Vector3(-sd * 0.75, -0.6, 0).normalize();
+      hands.hold(arm, sh, h.clone().addScaledVector(fd, -0.075).addScaledVector(pn, -0.02), fd, pn, 1, new THREE.Vector3(sd * 0.7, -1, 0.3));
+    }
     bits.forEach((b, i) => {
       const a = b.position.clone().applyEuler(horse.rotation).add(horse.position), h = i ? hR : hL;
       const mid = a.clone().lerp(h, 0.5); mid.y -= 0.12;
