@@ -35,6 +35,7 @@
     bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
     cards: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="7" y="3.5" width="12.5" height="16" rx="2.2"/><path d="M4.5 7.5v10.3A2.7 2.7 0 0 0 7.2 20.5h8.3"/><path d="M11 9.5h5M11 13h3.5"/></svg>',
     headphones: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16" y="14" width="4.5" height="6.5" rx="1.6"/></svg>',
+    scene: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2.5 19.5 9 9.5l3.5 5 2.5-3.5 6.5 8.5z"/><path d="M15.5 7.2a2.6 2.6 0 0 1 5 .6 2 2 0 0 1-.5 3.9h-5a1.9 1.9 0 0 1 .5-4.5z"/></svg>',
     moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12v6.5A2 2 0 0 0 7 20.5h10a2 2 0 0 0 2-2V12"/></svg>',
     note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5H6.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-10z"/><path d="M14.5 3.5v5h5M8.5 13h7M8.5 16.5h5"/></svg>',
@@ -984,7 +985,8 @@
       <div class="jr-hint" id="hint">Tap anywhere</div>
       <div class="jr-done" id="jdone" hidden></div>
     </section>`;
-    const J = Journey($('#jc'), { target: total, feet: [...app.querySelectorAll('.foot')] });
+    const world = S.settings.jworld === 'lava' ? 'lava' : 'sky';
+    const J = Journey($('#jc'), { target: total, world, feet: [...app.querySelectorAll('.foot')] });
     function stepAt(c) {
       let acc = 0;
       for (let i = 0; i < steps.length; i++) { if (c < acc + steps[i][1] || i === steps.length - 1) return { i, d: Dhikr.byId(steps[i][0]), within: c - acc, len: steps[i][1] }; acc += steps[i][1]; }
@@ -1041,6 +1043,7 @@
         <div class="menu-list">
           <button id="m-undo" ${count ? '' : 'disabled'}>${I.minus}<span>Undo last count</span></button>
           <button id="m-reset" ${count ? '' : 'disabled'}>${I.replay}<span>Start again from zero</span></button>
+          <button id="m-world">${I.scene}<span>${world === 'sky' ? 'Scene: above the clouds' : 'Scene: the lava canyon'}</span></button>
           <button id="m-snd">${S.settings.dhikrSound ? I.sound : I.mute}<span>Sound ${S.settings.dhikrSound ? 'on' : 'off'}</span></button>
           ${CAN_VIBRATE ? `<button id="m-vib">${I.beads}<span>Vibration ${S.settings.vibrate ? 'on' : 'off'}</span></button>` : ''}
         </div>
@@ -1050,6 +1053,7 @@
       $('#sbg').onclick = closeS; $('#sx').onclick = closeS;
       $('#m-undo').onclick = () => { undo(); closeS(); };
       $('#m-reset').onclick = () => { reset(); closeS(); };
+      $('#m-world').onclick = () => { S.settings.jworld = world === 'sky' ? 'lava' : 'sky'; save(); closeS(); route(); };
       $('#m-snd').onclick = () => { S.settings.dhikrSound = !S.settings.dhikrSound; save(); closeS(); };
       const mv = $('#m-vib'); if (mv) mv.onclick = () => { S.settings.vibrate = !S.settings.vibrate; save(); if (S.settings.vibrate) buzz(20); closeS(); };
       const apply = (n) => { n = Math.max(1, Math.min(100000, Math.round(n))); D.targets[id] = n; save(); closeS(); route(); };

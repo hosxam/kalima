@@ -55,7 +55,7 @@
     'Each one you say is one step across.': 'كل ذكر تقوله خطوة إلى الأمام.', 'Remembrance': 'الأذكار',
     'Counts start again each day. The source for each one shows when you finish it.': 'يبدأ العدّ من جديد كل يوم، ويظهر مصدر كل ذكر عند إتمامه.',
     'Tap anywhere': 'اضغط في أي مكان', 'Undo last count': 'تراجع عن آخر عدّة', 'Start again from zero': 'ابدأ من الصفر',
-    'Sound on': 'الصوت مفعّل', 'Sound off': 'الصوت متوقف', 'Vibration on': 'الاهتزاز مفعّل', 'Vibration off': 'الاهتزاز متوقف',
+    'Scene: above the clouds': 'المشهد: فوق السحاب', 'Scene: the lava canyon': 'المشهد: وادي الحمم', 'Sound on': 'الصوت مفعّل', 'Sound off': 'الصوت متوقف', 'Vibration on': 'الاهتزاز مفعّل', 'Vibration off': 'الاهتزاز متوقف',
     'How many': 'كم مرة', 'Your own number': 'عدد من اختيارك',
     // tajweed
     'Tajweed colours': 'ألوان التجويد', 'Prolong (madd)': 'المد', 'Natural, 2 counts': 'مد طبيعي، حركتان',
