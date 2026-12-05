@@ -1,5 +1,5 @@
 /* Water journeys: rowing through a glowing cave to the moonlit sea, swimming up from the deep, and the whale. */
-import { THREE, clamp, lerp, smooth, ease, rng, lin, vn, fbm, atmo, applyAtmo, terrain, water, scatter, particles, rays, arms, glow,
+import { THREE, clamp, lerp, smooth, ease, rng, lin, vn, fbm, atmo, applyAtmo, terrain, water, scatter, particles, rays, arms, glow, boat,
   treePalm, bush, rock, paint, merge, lump, NOISE, OUT } from './kit.js';
 
 /* ======================= rowing through the cave ======================= */
@@ -38,35 +38,24 @@ function cave(ctx) {
     glsl: `float H(vec2 p) { float d = length((p - vec2(0.0, ${(Lc + 260).toFixed(1)})) * vec2(1.0, 0.7)); return -8.0 + ridged(p * 0.004) * 140.0 * smoothstep(180.0, 520.0, d) * (1.0 - smoothstep(1100.0, 1200.0, d)) + (1.0 - smoothstep(0.0, 60.0, abs(p.x) - 30.0) * 1.0) * 0.0 + 60.0 * (1.0 - smoothstep(0.0, 14.0, ${(Lc + 2).toFixed(1)} - p.y)) * 0.0; }
       vec3 C(vec3 w, vec3 n, float pw) { return mix(sr(0.14, 0.15, 0.18), sr(0.22, 0.24, 0.26), vn(w.xz * 0.02)); }` });
   const lantern = new THREE.PointLight(0xffc070, 6, 16, 1.4); ctx.scene.add(lantern);
-  const lanternGlow = glow(ctx, [255, 200, 120], 0.9);
-  // the boat: a bow in front of you and two oars
-  const wood = new THREE.MeshStandardMaterial({ color: lin(0.34, 0.22, 0.13), roughness: 0.8 }), dark = new THREE.MeshStandardMaterial({ color: lin(0.25, 0.16, 0.1), roughness: 0.85 });
-  const boat = new THREE.Group();
-  const hull = new THREE.Shape(); hull.moveTo(-0.62, 0); hull.quadraticCurveTo(-0.55, 1.7, 0, 2.5); hull.quadraticCurveTo(0.55, 1.7, 0.62, 0); hull.lineTo(-0.62, 0);
-  const hg = new THREE.ExtrudeGeometry(hull, { depth: 0.38, bevelEnabled: false, curveSegments: 16 }); hg.rotateX(Math.PI / 2); hg.translate(0, 0.0, 0);
-  const hm = new THREE.Mesh(hg, wood); boat.add(hm);
-  const inner = new THREE.Mesh(new THREE.ExtrudeGeometry((() => { const s2 = new THREE.Shape(); s2.moveTo(-0.52, 0); s2.quadraticCurveTo(-0.45, 1.5, 0, 2.2); s2.quadraticCurveTo(0.45, 1.5, 0.52, 0); s2.lineTo(-0.52, 0); return s2; })(), { depth: 0.02, bevelEnabled: false, curveSegments: 16 }).rotateX(Math.PI / 2).translate(0, 0.02, 0), dark); boat.add(inner);
-  for (let i = 0; i < 4; i++) { const plank = new THREE.Mesh(new THREE.BoxGeometry(1.2 - i * 0.22, 0.03, 0.1), wood); plank.position.set(0, 0.02, 0.3 + i * 0.45); boat.add(plank); }
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.6, 6), dark); pole.position.set(0, 0.3, 2.3); boat.add(pole);
-  boat.position.set(0, -1.05, -0.2); boat.rotation.y = Math.PI; ctx.camera.add(boat); ctx.scene.add(ctx.camera);
-  const oars = [-1, 1].map((s) => { const g = new THREE.Group(); const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.6, 6), wood); shaft.rotation.z = Math.PI / 2; shaft.position.x = s * 1.1; g.add(shaft); const blade = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.18), wood); blade.position.x = s * 2.35; g.add(blade); g.position.set(s * 0.45, -0.62, -0.5); ctx.camera.add(g); return g; });
-  boat.traverse((o) => { if (o.isMesh) { o.renderOrder = 20; o.frustumCulled = false; } }); oars.forEach((o) => o.traverse((m) => { if (m.isMesh) { m.renderOrder = 20; m.frustumCulled = false; } }));
+  const lanternGlow = glow(ctx, [255, 200, 120], 0.55);
+  // the boat you sit in, with a lantern on a pole at the bow
+  const bt = boat(ctx, { sleeve: lin(0.2, 0.24, 0.3) });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.5, 6), new THREE.MeshStandardMaterial({ color: lin(0.2, 0.13, 0.08), roughness: 0.8 })); pole.position.set(0, -0.3, -2.4); pole.renderOrder = 20; bt.group.add(pole);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.2, 1.1) })); lamp.position.set(0, -0.04, -2.4); lamp.renderOrder = 21; bt.group.add(lamp);
   const A = atmo({ zen: lin(0.03, 0.07, 0.09), hor: lin(0.03, 0.08, 0.1), fogD: 0.011, sun: new THREE.Vector3(0, -1, 0), sunCol: lin(0.02, 0.04, 0.05), sunI: 0.1, light: new THREE.Vector3(0, 1, 0), hemiS: lin(0.3, 0.45, 0.5), hemiG: lin(0.12, 0.4, 0.45), hemiI: 3.6, exp: 1.25, stars: 0, disc: 0, cloud: 0 });
   const B = atmo({ zen: lin(0.02, 0.04, 0.11), hor: lin(0.12, 0.16, 0.28), fogD: 0.0022, sun: new THREE.Vector3(-0.25, 0.32, 1), sunCol: lin(0.45, 0.5, 0.6), sunI: 0.9, light: new THREE.Vector3(-0.3, 0.6, 0.8), hemiS: lin(0.3, 0.36, 0.55), hemiG: lin(0.06, 0.08, 0.12), hemiI: 0.9, exp: 1.15, stars: 1, disc: 1, cloud: 0.15 });
   const moonGlow = glow(ctx, [200, 215, 255], 120);
   const cam = ctx.camera, look = new THREE.Vector3();
   ctx.onFrame((t) => {
-    const z = -14 + ctx.state.shown * (L / ctx.state.target) - 2, k = clamp(ctx.since / 0.7, 0, 1);
-    const surge = Math.sin(k * Math.PI) * 0.0;
+    const z = -14 + ctx.state.shown * (L / ctx.state.target) - 2;
     const x = z < Lc ? cx(z) : lerp(cx(Lc), cx(Lc) * 0.3, smooth(Lc, Lc + 30, z));
-    cam.position.set(x, 1.15 + Math.sin(t * 0.9) * 0.04, z + surge);
+    cam.position.set(x, 1.15 + Math.sin(t * 0.9) * 0.03, z);
     const za = z + 6, xa = za < Lc ? cx(za) : lerp(cx(Lc), cx(Lc) * 0.3, smooth(Lc, Lc + 30, za));
-    look.set(xa, 1.0, za); cam.lookAt(look); cam.rotateZ(Math.sin(t * 0.7) * 0.015);
-    // oars: dip, pull back, lift and return
-    const ph = k < 1 ? k : 1, a = Math.sin(ph * Math.PI * 2 - Math.PI / 2) * 0.5 + 0.5;
-    oars.forEach((o, i) => { const s = i ? 1 : -1; o.rotation.set(0, s * lerp(-0.55, 0.45, ph < 1 ? ease(ph) : 0) , s * (ph < 1 ? (ph < 0.6 ? -0.18 : lerp(-0.18, 0.12, (ph - 0.6) / 0.4)) : 0.12)); });
+    look.set(xa, 1.05, za); cam.lookAt(look); cam.rotateZ(Math.sin(t * 0.7) * 0.012);
+    bt.update(ctx.state.steps ? clamp(ctx.since / 0.9, 0, 1) : 1, t, -1.12);
     const out = smooth(Lc - 6, Lc + 12, z); applyAtmo(ctx, A, B, out);
-    lantern.position.copy(cam.position).add(new THREE.Vector3(0, -0.2, -2.6).applyQuaternion(cam.quaternion)); lanternGlow.position.copy(lantern.position).add(new THREE.Vector3(0, 0.25, 0));
+    lantern.position.copy(cam.position).add(new THREE.Vector3(0, 0.6, -3.4).applyQuaternion(cam.quaternion)); lanternGlow.position.copy(cam.position).add(new THREE.Vector3(0, 0.0, -2.4).applyQuaternion(cam.quaternion));
     moonGlow.position.copy(cam.position).addScaledVector(ctx.U.uSun.value, 1500); moonGlow.material.opacity = out * 0.6;
     tunnel.visible = z < Lc + 40;
   });

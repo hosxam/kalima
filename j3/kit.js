@@ -364,7 +364,7 @@ export function rays(ctx, n, opt = {}) {
 
 /* ---------- first-person arms ---------- */
 export function arms(ctx, opt = {}) {
-  const skin = new THREE.MeshStandardMaterial({ color: opt.skin || lin(0.86, 0.66, 0.52), roughness: 0.7 });
+  const skin = new THREE.MeshStandardMaterial({ color: opt.skin || lin(0.74, 0.54, 0.42), roughness: 0.75 });
   const cloth = new THREE.MeshStandardMaterial({ color: opt.sleeve || lin(0.22, 0.27, 0.36), roughness: 0.9 });
   const mk = (side) => {
     const g = new THREE.Group();
@@ -384,4 +384,83 @@ export function arms(ctx, opt = {}) {
     arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir); arm.rotateZ(roll);
   };
   return { group: grp, L, R, place };
+}
+
+/* ---------- a tube with changing elliptical cross-sections along a path (for animal necks, heads) ---------- */
+export function loft(pts, wx, wy, seg = 18, color) {
+  const n = pts.length, pos = [], col = [], idx = [], up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < n; i++) {
+    const T = new THREE.Vector3().subVectors(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]).normalize();
+    const S = new THREE.Vector3().crossVectors(T, up).normalize(), Uv = new THREE.Vector3().crossVectors(S, T).normalize();
+    for (let j = 0; j <= seg; j++) {
+      const a = j / seg * Math.PI * 2, p = pts[i].clone().addScaledVector(S, Math.cos(a) * wx[i]).addScaledVector(Uv, Math.sin(a) * wy[i]);
+      pos.push(p.x, p.y, p.z); const c = color ? color(i / (n - 1), a) : new THREE.Color(1, 1, 1); col.push(c.r, c.g, c.b);
+    }
+  }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + seg + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+// place a unit cylinder (height along Y, length 1) between two points
+const _up = new THREE.Vector3(0, 1, 0);
+export function between(mesh, a, b) { const d = new THREE.Vector3().subVectors(b, a), L = d.length(); mesh.position.copy(a).addScaledVector(d, 0.5); mesh.quaternion.setFromUnitVectors(_up, d.normalize()); mesh.scale.set(1, L, 1); }
+
+/* ---------- the rowing boat you sit in: hull, gunwales, seat, two oars that row with each count ---------- */
+export function boat(ctx, opt = {}) {
+  const cam = ctx.camera, grp = new THREE.Group();
+  const woodC = opt.wood || lin(0.3, 0.19, 0.11), darkC = lin(0.17, 0.1, 0.06);
+  // hull surface: stern behind you, a pointed bow rising ahead
+  const NT = 26, NA = 14, pos = [], col = [], idx = [], rim = [[], []];
+  const half = (t) => t < 0.5 ? 0.58 * (1 - Math.pow((0.5 - t) / 0.5, 2) * 0.25) : 0.58 * Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.5) / 0.5, 2.2)));
+  const depth = (t) => 0.26 * (t < 0.6 ? 1 : Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.6) / 0.4, 2))) * 0.85 + 0.15);
+  for (let i = 0; i <= NT; i++) {
+    const t = i / NT, z = lerp(0.9, -2.5, t), top = -0.66 + 0.16 * Math.pow(Math.max(0, (t - 0.65) / 0.35), 2), w = half(t), d = depth(t);
+    for (let j = 0; j <= NA; j++) {
+      const a = lerp(-Math.PI / 2, Math.PI / 2, j / NA), x = w * Math.sin(a), y = top - d * Math.cos(a);
+      pos.push(x, y, z); const strake = Math.abs(a) / (Math.PI / 2) * 6, seam = Math.abs(strake - Math.round(strake)) < 0.06 ? 0.55 : 1; const c = woodC.clone().multiplyScalar((Math.floor(strake) % 2 ? 0.88 : 1.0) * seam * (0.9 + 0.1 * Math.sin(z * 9 + Math.floor(strake) * 3))); col.push(c.r, c.g, c.b);
+      if (j === 0) rim[0].push(new THREE.Vector3(x, y, z)); if (j === NA) rim[1].push(new THREE.Vector3(x, y, z));
+    }
+  }
+  for (let i = 0; i < NT; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j, b = a + NA + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); hg.setIndex(idx); hg.computeVertexNormals();
+  grp.add(new THREE.Mesh(hg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide })));
+  const dark = new THREE.MeshStandardMaterial({ color: darkC, roughness: 0.75 });
+  for (const r of rim) grp.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(r), 40, 0.035, 6), dark));
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 0.24), dark); seat.position.set(0, -0.7, -1.15); grp.add(seat);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, 2.4), dark); floor.position.set(0, -0.86, -0.6); grp.add(floor);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.32, 8), dark); stem.position.set(0, -0.42, -2.48); stem.rotation.x = -0.35; grp.add(stem);
+  // oars
+  const oarM = new THREE.MeshStandardMaterial({ color: lin(0.58, 0.42, 0.26), roughness: 0.7 });
+  const oars = [-1, 1].map((s) => {
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 1, 8), oarM), blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.62), oarM);
+    const lock = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 6, 12), dark); lock.position.set(s * 0.5, -0.6, -1.25); grp.add(shaft, blade, lock);
+    return { s, shaft, blade, lock: new THREE.Vector3(s * 0.5, -0.6, -1.25) };
+  });
+  const A = opt.hands ? arms(ctx, { sleeve: opt.sleeve || lin(0.26, 0.3, 0.38) }) : null;
+  grp.traverse((o) => { if (o.isMesh) { o.renderOrder = 20; o.frustumCulled = false; } });
+  cam.add(grp); ctx.scene.add(cam);
+  const splash = particles(ctx, { count: 90, box: [0.1, 0.1, 0.1], respawn: false, gravity: 7, color: new THREE.Color(0.9, 1, 1.1), size: 26, normal: true, origin: () => [0, -999, 0] });
+  const B = new THREE.Vector3(), Hd = new THREE.Vector3(), tmp = new THREE.Vector3(), sL = new THREE.Vector3(-0.3, -0.66, -0.1), sR = new THREE.Vector3(0.3, -0.66, -0.1);
+  let wasIn = false;
+  return {
+    group: grp,
+    // k: 0..1 through one stroke (1 = resting); waterY: the water height in camera space
+    update(k, t, waterY = -0.98) {
+      const drive = k < 0.62, u = drive ? ease(k / 0.62) : ease((k - 0.62) / 0.38);
+      const z = drive ? lerp(-4.3, -2.5, u) : lerp(-2.5, -4.3, u), y = drive ? waterY - 0.02 : lerp(waterY + 0.05, waterY + 0.28, Math.sin(u * Math.PI)) ;
+      const rest = k >= 1;
+      for (const o of oars) {
+        B.set(o.s * (rest ? 0.95 : lerp(0.9, 1.15, drive ? u : 1 - u)), rest ? waterY + 0.16 : y, rest ? -4.0 : z);
+        Hd.copy(o.lock).sub(B).normalize().multiplyScalar(A ? 0.7 : 0.12).add(o.lock);
+        between(o.shaft, Hd, B);
+        o.blade.position.copy(B).addScaledVector(tmp.copy(B).sub(o.lock).normalize(), 0.22);
+        { const zA = tmp.clone().negate(), xA = new THREE.Vector3(0, 1, 0).cross(zA).normalize(), yA = new THREE.Vector3().crossVectors(zA, xA); o.blade.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xA, yA, zA)); }
+        if (A) A.place(o.s < 0 ? A.L : A.R, o.s < 0 ? sL : sR, Hd, o.s * 0.3);
+      }
+      const inW = drive && k > 0.02;
+      if (inW && !wasIn) for (const o of oars) { tmp.set(o.s * 0.9, waterY, -4.25); cam.localToWorld(tmp); splash.burst(tmp.x, tmp.y, tmp.z, 12, 1.2, 1.6); }
+      wasIn = inW;
+      grp.rotation.z = Math.sin(t * 0.9) * 0.012; grp.position.y = Math.sin(t * 1.3) * 0.012;
+    }
+  };
 }

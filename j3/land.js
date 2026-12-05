@@ -1,6 +1,6 @@
 /* Journeys across land that heals as you count: the bridge over fire, the oasis canal, the dry river,
    the night meadow at dawn, the burnt hills, the horse ride and the dark forest. */
-import { THREE, clamp, lerp, smooth, rng, lin, vn, fbm, ridged, atmo, applyAtmo, terrain, water, scatter, flames, particles, rays,
+import { THREE, clamp, lerp, smooth, ease, rng, lin, vn, fbm, ridged, atmo, applyAtmo, terrain, water, scatter, flames, particles, rays, loft, between, boat, arms,
   treeOak, treePine, treePalm, treeDead, treeAcacia, bush, flowerPatch, grassTuft, rock, paint, merge, lump, glow } from './kit.js';
 
 const PXJ = (z) => Math.sin(z * 0.035) * 3 + Math.sin(z * 0.012 + 1) * 7;
@@ -18,12 +18,12 @@ function makeLand(ctx, cfg) {
   let bobV = 0, bobY = 0;
   ctx.onFrame((t, dt) => {
     const step = L / st.target, z = cfg.z0 + st.shown * step;
-    const x = PXJ(z), g = cfg.ground ? cfg.ground(x, z, ctx) : H(x, z);
+    const x = PXJ(z) + (cfg.side || 0), g = cfg.ground ? cfg.ground(x, z, ctx) : H(x, z);
     // a small dip and rise with every count
     const k = clamp(ctx.since / 0.45, 0, 1), dip = Math.sin(k * Math.PI) * (mode === 'ride' ? 0.18 : 0.07);
-    const eye = cfg.eye || (mode === 'glide' ? 1.3 : mode === 'ride' ? 2.35 : 1.65);
-    cam.position.set(x + (cfg.side || 0), g + eye + (mode === 'glide' ? Math.sin(t * 0.8) * 0.05 : -dip), z);
-    const za = z + (cfg.lookAhead || 9), xa = PXJ(za) + (cfg.side || 0);
+    const eye = cfg.eye || (mode === 'glide' ? 1.3 : mode === 'ride' ? 2.35 : mode === 'boat' ? 0.98 : 1.65);
+    cam.position.set(x, g + eye + (mode === 'glide' || mode === 'boat' ? Math.sin(t * 0.8) * 0.03 : -dip), z);
+    const za = z + (cfg.lookAhead || 9), xa = PXJ(za) + (cfg.side || 0) * 0.7;
     look.set(xa, (cfg.ground ? cfg.ground(xa, za, ctx) : H(xa, za)) + eye * (cfg.lookY || 0.55), za);
     cam.lookAt(look); cam.rotateX(cfg.pitch || 0);
     applyAtmo(ctx, cfg.A, cfg.B, cfg.atmoT ? cfg.atmoT(ctx.p) : ctx.U.uG.value);
@@ -112,7 +112,7 @@ function oasis(ctx) {
   const A = atmo({ zen: lin(0.32, 0.55, 0.86), hor: lin(0.98, 0.87, 0.7), fogD: 0.0045, sun: new THREE.Vector3(-0.35, 0.3, 1), sunCol: lin(1, 0.86, 0.64), sunI: 3.2, light: new THREE.Vector3(-0.5, 0.55, -0.6), hemiS: lin(0.62, 0.72, 0.92), hemiG: lin(0.62, 0.5, 0.36), hemiI: 1.2, exp: 1, cloud: 0.2 });
   const B = atmo({ zen: lin(0.3, 0.45, 0.78), hor: lin(1.0, 0.78, 0.55), fogD: 0.004, sun: new THREE.Vector3(-0.3, 0.12, 1), sunCol: lin(1, 0.75, 0.5), sunI: 3, light: new THREE.Vector3(-0.6, 0.4, -0.6), hemiS: lin(0.65, 0.66, 0.85), hemiG: lin(0.6, 0.46, 0.32), hemiI: 1.25, exp: 1.02, cloud: 0.3 });
   const land = makeLand(ctx, {
-    len: (n) => 60 + n * 0.8, z0: -1, H, A, B, mode: 'glide', eye: 1.9, atmoT: (p) => p * 0.7, lookY: 0.55, lookAhead: 12, ground: (x, z) => -0.35,
+    len: (n) => 60 + n * 0.8, z0: -1, H, A, B, side: 2.3, atmoT: (p) => p * 0.7, lookY: 0.5, lookAhead: 11,
     glsl: `float H(vec2 p) { float d = abs(p.x - PX(p.y)); float base = (fbm(p * 0.012) * 10.0 + ridged(p * 0.025) * 4.0) * smoothstep(5.0, 40.0, d); return base - 0.9 * (1.0 - smoothstep(0.75, 0.95, d)) + 0.05 * vn(p * 1.3); }
       vec3 C(vec3 w, vec3 n, float pw) {
         float d = abs(w.x - PX(w.z));
@@ -131,10 +131,10 @@ function oasis(ctx) {
       }`
   });
   water(ctx, { y: -0.36, deep: lin(0.05, 0.3, 0.32), shallow: lin(0.25, 0.62, 0.6), wave: 0.18, scale: 1.4, flow: new THREE.Vector2(0, -1.4) });
-  const L = land.L(), th = ahead(L);
-  scatter(ctx, treePalm(7), land.around(120, 21, { d0: 2.2, d1: 18, bias: 1.4, s0: 0.9, s1: 1.4, th }), { sway: true });
-  scatter(ctx, treePalm(8), land.around(80, 22, { d0: 3, d1: 26, s0: 1, s1: 1.5, th }), { sway: true });
-  scatter(ctx, bush(9, lin(0.28, 0.42, 0.16), lin(0.5, 0.6, 0.24)), land.around(140, 23, { d0: 1.5, d1: 12, s0: 0.8, s1: 1.4, th }));
+  const L = land.L(), th = ahead(L), clear = (x, z) => Math.abs(x - PXJ(z) - 2.3) > 1.4;
+  scatter(ctx, treePalm(7), land.around(120, 21, { d0: 2.2, d1: 18, bias: 1.4, s0: 0.9, s1: 1.4, th, keep: clear }), { sway: true });
+  scatter(ctx, treePalm(8), land.around(80, 22, { d0: 3, d1: 26, s0: 1, s1: 1.5, th, keep: clear }), { sway: true });
+  scatter(ctx, bush(9, lin(0.28, 0.42, 0.16), lin(0.5, 0.6, 0.24)), land.around(140, 23, { d0: 1.5, d1: 12, s0: 0.8, s1: 1.4, th, keep: clear }));
   scatter(ctx, grassTuft(10), land.around(300, 24, { d0: 1.25, d1: 8, s0: 1, s1: 1.6, th }), { side: THREE.DoubleSide, sway: true });
   scatter(ctx, house(31), land.around(14, 25, { d0: 16, d1: 34, s0: 1, s1: 1.3, keep: (x, z) => z > 10 }));
   scatter(ctx, house(32), land.around(14, 26, { d0: 18, d1: 40, s0: 1, s1: 1.4, keep: (x, z) => z > 20 }));
@@ -143,7 +143,7 @@ function oasis(ctx) {
   const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.2, 12), ring.material); col.position.y = 0.4; basin.add(col);
   basin.position.set(PXJ(-4.5), -0.1, -4.5); ctx.scene.add(basin);
   particles(ctx, { count: 70, box: [0.2, 0.1, 0.2], origin: () => [PXJ(-4.5), 1.0, -4.5], vel: [0, 2.4, 0], jitter: 1.0, gravity: 6, life: 0.9, color: new THREE.Color(1.2, 1.4, 1.6), size: 18 });
-  return { feet: 'none', g: (p) => p, retarget: (n) => land.retarget(n) };
+  return { feet: 'walk', g: (p) => p, retarget: (n) => land.retarget(n) };
 }
 
 /* ======================= the dry river that fills ======================= */
@@ -153,7 +153,7 @@ function savanna(ctx) {
   const B = atmo({ zen: lin(0.26, 0.5, 0.85), hor: lin(0.86, 0.9, 0.92), fogD: 0.004, sun: new THREE.Vector3(0.25, 0.4, 1), sunCol: lin(1, 0.94, 0.82), sunI: 3.2, light: new THREE.Vector3(0.4, 0.6, -0.5), hemiS: lin(0.62, 0.75, 0.98), hemiG: lin(0.4, 0.44, 0.3), hemiI: 1.25, exp: 1, cloud: 0.45 });
   let wy = -2.4;
   const land = makeLand(ctx, {
-    len: (n) => 60 + n * 0.8, z0: -1, H, A, B, mode: 'glide', eye: 2.6, ground: (x, z) => Math.max(wy, H(x, z)), lookY: 0.6, lookAhead: 14,
+    len: (n) => 60 + n * 0.8, z0: -1, H, A, B, side: 7.6, lookY: 0.45, lookAhead: 12,
     glsl: `float H(vec2 p) { float d = abs(p.x - PX(p.y)); return (fbm(p * 0.014) * 8.0 + vn(p * 0.07)) * smoothstep(3.0, 18.0, d) - 1.8 * (1.0 - smoothstep(3.5, 7.0, d)); }
       vec3 C(vec3 w, vec3 n, float pw) {
         float d = abs(w.x - PX(w.z));
@@ -170,15 +170,15 @@ function savanna(ctx) {
   });
   const wat = water(ctx, { y: -2.4, deep: lin(0.04, 0.22, 0.28), shallow: lin(0.2, 0.55, 0.55), wave: 0.3, scale: 0.6, flow: new THREE.Vector2(0, -0.9) });
   ctx.onFrame(() => { wy = lerp(-2.6, -0.6, smooth(0.02, 0.4, ctx.U.uG.value)); wat.position.y = wy; });
-  const th = (z, r) => clamp(0.08 + r * 0.75, 0, 0.95);
-  scatter(ctx, treeDead(41), land.around(60, 31, { d0: 6, d1: 50, s0: 1.2, s1: 2, th: (z, r) => 0.08 + r * 0.45 }), { mode: 'fade' });
-  scatter(ctx, treeAcacia(42), land.around(70, 32, { d0: 7, d1: 60, s0: 1.2, s1: 2.2, th }), { mode: 'grow' });
-  scatter(ctx, treeAcacia(43), land.around(50, 33, { d0: 10, d1: 70, s0: 1.4, s1: 2.4, th }), { mode: 'grow' });
-  scatter(ctx, bush(44), land.around(160, 34, { d0: 5, d1: 30, th }), { mode: 'grow' });
+  const th = (z, r) => clamp(0.08 + r * 0.75, 0, 0.95), clr = (x, z) => Math.abs(x - PXJ(z) - 7.6) > 1.6;
+  scatter(ctx, treeDead(41), land.around(60, 31, { d0: 6, d1: 50, s0: 1.2, s1: 2, th: (z, r) => 0.08 + r * 0.45, keep: clr }), { mode: 'fade' });
+  scatter(ctx, treeAcacia(42), land.around(70, 32, { d0: 7, d1: 60, s0: 1.2, s1: 2.2, th, keep: clr }), { mode: 'grow' });
+  scatter(ctx, treeAcacia(43), land.around(50, 33, { d0: 10, d1: 70, s0: 1.4, s1: 2.4, th, keep: clr }), { mode: 'grow' });
+  scatter(ctx, bush(44), land.around(160, 34, { d0: 5, d1: 30, th, keep: clr }), { mode: 'grow' });
   scatter(ctx, flowerPatch(45), land.around(200, 35, { d0: 6, d1: 24, s0: 1, s1: 1.6, th: (z, r) => 0.35 + r * 0.6 }), { mode: 'grow' });
   scatter(ctx, grassTuft(46), land.around(320, 36, { d0: 6, d1: 24, s0: 1, s1: 1.8, th: (z, r) => 0.2 + r * 0.7 }), { mode: 'grow', side: THREE.DoubleSide, sway: true });
-  scatter(ctx, rock(47, lin(0.55, 0.42, 0.32), lin(0.7, 0.56, 0.42)), land.around(40, 37, { d0: 6, d1: 40, s0: 0.4, s1: 1.2 }), { flat: true });
-  return { feet: 'none', g: (p) => p, retarget: (n) => land.retarget(n) };
+  scatter(ctx, rock(47, lin(0.55, 0.42, 0.32), lin(0.7, 0.56, 0.42)), land.around(40, 37, { d0: 6, d1: 40, s0: 0.4, s1: 1.2, keep: clr }), { flat: true });
+  return { feet: 'walk', g: (p) => p, retarget: (n) => land.retarget(n) };
 }
 
 /* ======================= night to dawn over the river ======================= */
@@ -187,7 +187,7 @@ function dawn(ctx) {
   const A = atmo({ zen: lin(0.02, 0.03, 0.08), hor: lin(0.07, 0.09, 0.17), fogD: 0.008, sun: new THREE.Vector3(-0.4, 0.5, -0.2), sunCol: lin(0.55, 0.65, 0.95), sunI: 0.5, light: new THREE.Vector3(-0.4, 0.7, -0.3), hemiS: lin(0.2, 0.25, 0.4), hemiG: lin(0.08, 0.08, 0.1), hemiI: 0.8, exp: 1.1, stars: 1, disc: 0, cloud: 0.1 });
   const B = atmo({ zen: lin(0.28, 0.52, 0.88), hor: lin(1.0, 0.84, 0.66), fogD: 0.0045, sun: new THREE.Vector3(0.1, 0.07, 1), sunCol: lin(1, 0.82, 0.58), sunI: 3, light: new THREE.Vector3(0.3, 0.45, -0.75), hemiS: lin(0.62, 0.74, 0.98), hemiG: lin(0.45, 0.42, 0.3), hemiI: 1.3, exp: 1, stars: 0, disc: 1, cloud: 0.4 });
   const land = makeLand(ctx, {
-    len: (n) => 60 + n * 0.8, z0: -1, H, A, B, mode: 'glide', eye: 2.5, ground: () => -0.55, lookY: 0.62, lookAhead: 14,
+    len: (n) => 60 + n * 0.8, z0: -1, H, A, B, mode: 'boat', ground: () => -0.55, lookY: 0.5, lookAhead: 14,
     glsl: `float H(vec2 p) { float d = abs(p.x - PX(p.y)); return (fbm(p * 0.02) * 14.0 + ridged(p * 0.01) * 10.0 * smoothstep(30.0, 90.0, d)) * smoothstep(4.0, 26.0, d) - 1.2 * (1.0 - smoothstep(2.5, 4.5, d)); }
       vec3 C(vec3 w, vec3 n, float pw) {
         vec3 bare = mix(sr(0.30, 0.27, 0.24), sr(0.42, 0.37, 0.31), vn(w.xz * 0.1)) * (0.85 + 0.25 * vn(w.xz * 1.8));
@@ -205,7 +205,8 @@ function dawn(ctx) {
   scatter(ctx, flowerPatch(53), land.around(260, 43, { d0: 3.5, d1: 26, s0: 1, s1: 1.7, th }), { mode: 'grow' });
   scatter(ctx, grassTuft(54), land.around(320, 44, { d0: 3.5, d1: 22, s0: 1, s1: 1.8, th }), { mode: 'grow', side: THREE.DoubleSide, sway: true });
   const ff = particles(ctx, { count: 110, box: [24, 4, 36], vel: [0, 0.15, 0], jitter: 0.6, life: 5, color: new THREE.Color(1.8, 1.6, 0.6), size: 34, twinkle: true, origin: () => [ctx.camera.position.x, ctx.camera.position.y - 0.3, ctx.camera.position.z + 14] });
-  ctx.onFrame(() => { ff.mat.uniforms.uAlpha.value = 1 - smooth(0.3, 0.8, ctx.U.uG.value); });
+  const bt = boat(ctx, { sleeve: lin(0.2, 0.24, 0.32) });
+  ctx.onFrame((t) => { ff.mat.uniforms.uAlpha.value = 1 - smooth(0.3, 0.8, ctx.U.uG.value); bt.update(ctx.state.steps ? clamp(ctx.since / 0.9, 0, 1) : 1, t, -0.98); });
   return { feet: 'none', g: (p) => p, retarget: (n) => land.retarget(n) };
 }
 
@@ -219,7 +220,7 @@ function healed(ctx, opt) {
   const B = atmo({ zen: lin(0.28, 0.52, 0.86), hor: lin(0.88, 0.9, 0.9), fogD: 0.004, sun: new THREE.Vector3(0.3, 0.35, 1), sunCol: lin(1, 0.93, 0.8), sunI: 3.2, light: new THREE.Vector3(0.45, 0.6, -0.6), hemiS: lin(0.62, 0.75, 0.98), hemiG: lin(0.4, 0.44, 0.3), hemiI: 1.3, exp: 1, disc: 1, cloud: 0.45 });
   const road = opt.road || 1.0;
   const land = makeLand(ctx, {
-    len: (n) => 60 + n * (opt.ride ? 1.1 : 0.8), z0: -1, H: Hb, A, B, mode: opt.ride ? 'ride' : 'walk',
+    len: (n) => 60 + n * (opt.ride ? 1.1 : 0.8), z0: -1, H: Hb, A, B, mode: opt.ride ? 'ride' : 'walk', pitch: opt.pitch || 0,
     glsl: `${GLb}
       vec3 C(vec3 w, vec3 n, float pw) {
         float d = abs(w.x - PX(w.z));
@@ -251,18 +252,58 @@ function healed(ctx, opt) {
 }
 function burnt(ctx) { const land = healed(ctx, {}); return { feet: 'walk', g: (p) => p, retarget: (n) => land.retarget(n) }; }
 function ride(ctx) {
-  const land = healed(ctx, { ride: true, road: 1.8 });
-  // the horse: neck, head, ears and mane in front of you
-  const horse = new THREE.Group(), coat = new THREE.MeshStandardMaterial({ color: lin(0.42, 0.25, 0.14), roughness: 0.75 }), dark = new THREE.MeshStandardMaterial({ color: lin(0.12, 0.08, 0.06), roughness: 0.8 });
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.3, 1.1, 14), coat); neck.position.set(0, -0.55, 0.65); neck.rotation.x = 0.75; horse.add(neck);
-  const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.52, 6, 12), coat); head.position.set(0, -0.12, 1.25); head.rotation.x = 1.25; horse.add(head);
-  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), dark); muzzle.scale.set(1, 0.85, 1.1); muzzle.position.set(0, -0.3, 1.52); horse.add(muzzle);
-  for (const s of [-1, 1]) { const ear = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.18, 6), coat); ear.position.set(s * 0.08, 0.12, 1.0); ear.rotation.x = -0.3; horse.add(ear); }
-  const maneG = []; for (let i = 0; i < 12; i++) { const m = new THREE.BoxGeometry(0.05, 0.16, 0.12); m.translate(0, 0, 0); m.rotateX(0.75); m.translate(0, -0.05 - i * 0.07, 0.95 - i * 0.07); maneG.push(m); }
-  const mane = new THREE.Mesh(merge(maneG.map((g) => paint(g, (c) => c.copy(lin(0.1, 0.07, 0.05))))), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })); horse.add(mane);
-  horse.position.set(0, -0.42, -0.25); horse.scale.setScalar(0.8); horse.rotation.y = Math.PI; horse.traverse((o) => { if (o.isMesh) { o.renderOrder = 20; o.frustumCulled = false; } });
+  const land = healed(ctx, { ride: true, road: 1.8, pitch: -0.1 });
+  // the horse seen from the saddle: a shaped neck rising ahead, the head angled down, ears, mane, bridle and reins in your hands
+  const horse = new THREE.Group(), coatM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 });
+  const bay = lin(0.38, 0.22, 0.12), bayD = lin(0.22, 0.12, 0.07), black = lin(0.06, 0.045, 0.035);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const neckPts = [V(0, -1.45, 0.0), V(0, -1.22, -0.4), V(0, -1.0, -0.78), V(0, -0.84, -1.06), V(0, -0.74, -1.26)];
+  const neck = new THREE.Mesh(loft(neckPts, [0.26, 0.21, 0.16, 0.13, 0.11], [0.4, 0.34, 0.27, 0.21, 0.17], 22, (t, a) => bay.clone().lerp(bayD, Math.max(0, -Math.sin(a)) * 0.5)), coatM); horse.add(neck);
+  // the head: wide at the jaw, narrowing to the muzzle, pointing forward and down
+  const headPts = [V(0, -0.7, -1.22), V(0, -0.8, -1.36), V(0, -0.95, -1.52), V(0, -1.1, -1.66), V(0, -1.22, -1.76), V(0, -1.28, -1.8)];
+  const head = new THREE.Mesh(loft(headPts, [0.12, 0.125, 0.11, 0.09, 0.08, 0.05], [0.16, 0.2, 0.15, 0.12, 0.1, 0.06], 20, (t, a) => t > 0.78 ? black.clone().lerp(bayD, 0.3) : bay.clone().lerp(bayD, Math.max(0, -Math.sin(a)) * 0.4)), coatM); horse.add(head);
+  const eyeM = new THREE.MeshStandardMaterial({ color: black, roughness: 0.2, metalness: 0.2 });
+  for (const sd of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), eyeM); eye.position.set(sd * 0.115, -0.78, -1.36); horse.add(eye);
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.15, 8), coatM.clone()); ear.material.vertexColors = false; ear.material.color = bay;
+    ear.geometry.scale(1, 1, 0.55); ear.position.set(sd * 0.07, -0.58, -1.24); ear.rotation.set(-0.3, 0, -sd * 0.22); horse.add(ear); ear.userData.ear = sd;
+    const nos = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), eyeM); nos.position.set(sd * 0.035, -1.27, -1.83); horse.add(nos);
+  }
+  // mane: dark strands along the crest, falling to one side
+  const crestPts = neckPts.slice(1).map((p, i) => p.clone().add(V(0.015, [0.33, 0.26, 0.2, 0.16][i], 0)));
+  horse.add(new THREE.Mesh(loft(crestPts, [0.04, 0.035, 0.03, 0.025], [0.06, 0.055, 0.05, 0.04], 10, () => black.clone()), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })));
+  const maneG = [];
+  for (let i = 0; i < 14; i++) { const t = i / 13, p = new THREE.CatmullRomCurve3(neckPts).getPoint(0.2 + t * 0.78), wy = lerp(0.33, 0.17, t);
+    const g = new THREE.BoxGeometry(0.018, 0.12 + Math.sin(i * 2.7) * 0.04, 0.06); g.translate(0.04, -0.06, 0); g.rotateZ(-0.45 - Math.sin(i * 1.9) * 0.15); g.translate(p.x + 0.01, p.y + wy * 0.97, p.z); maneG.push(paint(g, (c) => c.copy(black))); }
+  const mane = new THREE.Mesh(merge(maneG), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })); horse.add(mane);
+  // bridle: noseband, cheek straps and the bit rings
+  const strapM = new THREE.MeshStandardMaterial({ color: lin(0.16, 0.1, 0.06), roughness: 0.6 });
+  const nose = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.01, 6, 24), strapM); nose.position.set(0, -1.08, -1.62); nose.rotation.x = 0.85; nose.scale.set(1, 1.15, 1); horse.add(nose);
+  const brow = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.01, 6, 24), strapM); brow.position.set(0, -0.74, -1.28); brow.rotation.x = 0.4; horse.add(brow);
+  const bits = [-1, 1].map((sd) => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 6, 12), new THREE.MeshStandardMaterial({ color: lin(0.75, 0.75, 0.78), metalness: 0.9, roughness: 0.3 })); r.position.set(sd * 0.09, -1.18, -1.7); r.rotation.y = Math.PI / 2; horse.add(r); return r; });
+  horse.traverse((o) => { if (o.isMesh) { o.renderOrder = 20; o.frustumCulled = false; } });
   ctx.camera.add(horse); ctx.scene.add(ctx.camera);
-  ctx.onFrame((t) => { const k = clamp(ctx.since / 0.45, 0, 1), nod = Math.sin(k * Math.PI); horse.rotation.x = -nod * 0.12 + Math.sin(t * 1.5) * 0.015; horse.position.y = -0.42 - nod * 0.05; });
+  // reins from the bit back to your hands
+  const reinM = new THREE.MeshStandardMaterial({ color: lin(0.2, 0.12, 0.07), roughness: 0.6 }), reins = [new THREE.Mesh(new THREE.BufferGeometry(), reinM), new THREE.Mesh(new THREE.BufferGeometry(), reinM)];
+  reins.forEach((r) => { r.renderOrder = 21; r.frustumCulled = false; ctx.camera.add(r); });
+  const hands = arms(ctx, { sleeve: lin(0.3, 0.24, 0.18), skin: lin(0.2, 0.13, 0.08) }), sL = new THREE.Vector3(-0.32, -0.7, -0.05), sR = new THREE.Vector3(0.32, -0.7, -0.05);
+  const pivot = new THREE.Vector3(0, -1.2, 0.05), tmp = new THREE.Vector3();
+  ctx.onFrame((t) => {
+    const k = clamp(ctx.since / 0.5, 0, 1), stride = ctx.state.steps ? Math.sin(k * Math.PI * 2) : 0, idle = Math.sin(t * 1.6) * 0.012;
+    // the head and neck swing with each stride
+    horse.position.set(0, 0.22 + idle + Math.abs(stride) * -0.03, 0);
+    horse.rotation.x = stride * 0.07 + idle;
+    mane.rotation.z = Math.sin(t * 3 + k * 6) * 0.02; horse.children.forEach((c) => { if (c.userData.ear) c.rotation.z = -c.userData.ear * (0.25 + Math.sin(t * 0.7 + c.userData.ear) * 0.1); });
+    const hy = -0.43 + stride * 0.02;
+    const hL = new THREE.Vector3(-0.12, hy, -0.78), hR = new THREE.Vector3(0.12, hy, -0.78);
+    hands.place(hands.L, sL, hL, -0.3); hands.place(hands.R, sR, hR, 0.3);
+    bits.forEach((b, i) => {
+      const a = b.position.clone().applyEuler(horse.rotation).add(horse.position), h = i ? hR : hL;
+      const mid = a.clone().lerp(h, 0.5); mid.y -= 0.12;
+      const curve = new THREE.QuadraticBezierCurve3(a, mid, h.clone().add(tmp.set(0, 0, -0.02)));
+      reins[i].geometry.dispose(); reins[i].geometry = new THREE.TubeGeometry(curve, 14, 0.014, 5);
+    });
+  });
   // fences along the road
   const posts = [], R = rng(70);
   for (let z = -10; z < land.L() + 80; z += 2.6) for (const s of [-1, 1]) { const x = PXJ(z) + s * 2.6; posts.push([x, Hb(x, z), z, 1, 0, 0]); }
